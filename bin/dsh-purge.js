@@ -54,7 +54,7 @@ async function main() {
   console.log("");
 
   if (mode === "--apply") {
-    if (!state.ai_base) {
+    if (!state.ai_base && !core.desktopAsarStillSealed({ discover: true })) {
       console.log("[ERROR] " + core.missingAiBaseMessage());
       console.log("  fix: 把 DSH_BASE 指到含 dsh-agent-instructions/lib 的 @deepseek-ai 目录");
       process.exit(1);
@@ -64,10 +64,15 @@ async function main() {
       console.log("[ERROR] 提示词和规则集都是空的，必须先添加提示词");
       process.exit(1);
     }
-    const { hosts, report } = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
+    const { hosts, report, ok, error } = await core.applyPatchesAllHosts(core.ALL_PATCHES, {
       preserveClientBundles: false,
       forApply: true,
     });
+    if (ok === false) {
+      console.error("[ERROR] " + error);
+      process.exitCode = 1;
+      return;
+    }
     for (const h of hosts) console.log(`  宿主 / host → ${h.aiBase}`);
     for (const r of report) {
       const m = r.status === "applied" ? "✓ 已清洗" : r.status === "already" ? "- 已是最新" : r.status === "missing_file" ? "⚠ 文件缺失" : `✗ ${r.status}`;

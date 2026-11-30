@@ -4,7 +4,7 @@
 
 <h1 align="center">dsh-purge — local runtime adaptation plugin for DeepSeek Harness</h1>
 
-<p align="center"><strong>Adapted build v1.1.77 · targets dsh 0.2.2-rc.5</strong></p>
+<p align="center"><strong>Adapted build v1.1.78 · targets dsh 0.2.2-rc.5</strong></p>
 
 <p align="center">
   <a href="README.md">中文</a> | <a href="README.en.md">English</a> | <a href="https://zxeb.github.io/dsh-purge/">Plugin Index</a>
@@ -69,7 +69,7 @@ This plugin has **zero third-party npm dependencies** and requires no build scri
 Paste the release `.tgz` URL into **Plugins → Add plugin**, or run via CLI (replace `web` with `desktop` for the Desktop app):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.77/dsh-purge-1.1.77.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.78/dsh-purge-1.1.78.tgz"
 ```
 
 ### 3.3 Option C — Remote one-liner installer (with SHA256 verification)
@@ -94,10 +94,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 3.4 Option D — Offline / local directory fallback
 
-Download `dsh-purge-1.1.77.tgz` (or `.zip`) from [GitHub Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and run:
+Download `dsh-purge-1.1.78.tgz` (or `.zip`) from [GitHub Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and run:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.77.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.78.tgz
 ```
 
 Or extract the zip to an ASCII-only folder and run `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop`. If `dsh` is not on PATH, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
@@ -174,7 +174,8 @@ Matching is **plain-text anchoring**. When upstream rewording invalidates an anc
 
 | Plugin | dsh | Note |
 |---|---|---|
-| **1.1.77** (this build) | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | adds official DSH format-1 custom market index (`https://zxeb.github.io/dsh-purge/index.json`), `.tgz` Release tarballs + `SHA256SUMS.txt`, cross-platform remote installers, and `engines.dsh` |
+| **1.1.78** (this build) | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | stages desktop Apply until validation passes and rolls back host patch writes on failure (#10) |
+| **1.1.77** | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | adds official DSH format-1 custom market index (`https://zxeb.github.io/dsh-purge/index.json`), `.tgz` Release tarballs + `SHA256SUMS.txt`, cross-platform remote installers, and `engines.dsh` |
 | 1.1.76 | 0.2.2-rc.5 | calibrated against rc.5 + `pi-ai@1.6`; fixes redteam preset/subagent APIs/`CONTENT_REFUSED`, restores `#32` `#40` `#56` `#77` `#57`, fixes duplicate ASAR unpack |
 | 1.1.76 downward | 0.2.2-rc.1~rc.4, 0.2.1-rc.x, 0.2.0-rc.2 | status probe shows **0 regressions**; legacy anchors and `listChildren` fallback kept |
 | 1.1.75 | 0.2.2-rc.3 | `{{cwd}}` compat, assemble error propagation, DSML native-tool guard |

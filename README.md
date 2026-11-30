@@ -4,7 +4,7 @@
 
 <h1 align="center">dsh-purge — DeepSeek Harness 本地运行时适配插件</h1>
 
-<p align="center"><strong>适配版 v1.1.77 · 对应 dsh 0.2.2-rc.5</strong></p>
+<p align="center"><strong>适配版 v1.1.78 · 对应 dsh 0.2.2-rc.5</strong></p>
 
 <p align="center">
   <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
@@ -135,17 +135,17 @@
 - **DSH 桌面 / Web 界面**：打开 **「插件 → 添加插件」**，在「包名或地址」中粘贴下方链接并确认安装：
 
   ```text
-  https://github.com/ZXEB/dsh-purge/releases/download/v1.1.77/dsh-purge-1.1.77.tgz
+  https://github.com/ZXEB/dsh-purge/releases/download/v1.1.78/dsh-purge-1.1.78.tgz
   ```
 
 - **DSH 官方 CLI**（桌面版请把 `web` 改为 `desktop`，且确保与正在使用的 `DSH_HOME` 一致）：
 
   ```sh
   # Web 宿主
-  dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.77/dsh-purge-1.1.77.tgz"
+  dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.78/dsh-purge-1.1.78.tgz"
 
   # 桌面宿主（建议先完全退出桌面客户端）
-  dsh plugin --profile desktop add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.77/dsh-purge-1.1.77.tgz"
+  dsh plugin --profile desktop add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.78/dsh-purge-1.1.78.tgz"
   ```
 
 > 也可以前往 [GitHub Releases 最新版](https://github.com/ZXEB/dsh-purge/releases/latest) 复制对应版本的 `dsh-purge-版本号.tgz` 链接。不要替换为裸包名 `dsh plugin add dsh-purge`（原 npm 包已下线）。
@@ -188,11 +188,11 @@ sh "$TMP_DIR/install.sh"
 
 ### 4.4 方式四：离线本地目录 / 手动安装（无网环境兜底）
 
-如果目标电脑无法访问 GitHub，可从 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下载 `dsh-purge-1.1.77.tgz` 或 `dsh-purge-1.1.77.zip` 拷贝过去离线安装：
+如果目标电脑无法访问 GitHub，可从 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下载 `dsh-purge-1.1.78.tgz` 或 `dsh-purge-1.1.78.zip` 拷贝过去离线安装：
 
 - **直接安装本地 `.tgz`**：
   ```powershell
-  dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.77.tgz
+  dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.78.tgz
   ```
 - **解压源码包后用本地脚本（Windows）**：解压到纯英文路径（如 `D:\dsh-plugins\dsh-purge`），运行：
   ```powershell
@@ -219,7 +219,7 @@ sh "$TMP_DIR/install.sh"
 ### 4.6 安装验证清单
 
 - [ ] `profiles/<web|desktop>/package.json` 里同时有 `dependencies.dsh-purge` 和 `dsh.profile.bundles` 里的 `dsh-purge`
-- [ ] `profiles/<web|desktop>/node_modules/dsh-purge/package.json` 存在且版本为 `1.1.77`
+- [ ] `profiles/<web|desktop>/node_modules/dsh-purge/package.json` 存在且版本为 `1.1.78`
 - [ ] 宿主界面会话标题旁出现 **dsh-purge** 按钮，右侧栏能打开
 - [ ] 聊天里 `/purge status` 打印 `DSH_HOME` 与补丁列表，且路径是你实际在跑的那份
 - [ ] 模型侧有 `purge_status` / `purge_apply` / `purge_revert` 三个工具（说明 bundle 已加载）
@@ -393,7 +393,7 @@ dsh-purge --uninstall     # 或 /purge uninstall，或面板「适配 → 卸载
 本包已在 `package.json` 声明 `engines.dsh: ">=0.2.0-rc.1 <0.3.0"`，覆盖全部 0.2.x 版本。如果未来跨大版本需要强制放行，可执行：
 
 ```sh
-dsh plugin --profile web allow-version dsh-purge@1.1.77 --dsh-version <你的精确版本> --accept-risk
+dsh plugin --profile web allow-version dsh-purge@1.1.78 --dsh-version <你的精确版本> --accept-risk
 ```
 
 **5. 桌面端 `dsh plugin --profile desktop ...` 直接报错**
@@ -422,7 +422,8 @@ dsh plugin --profile web allow-version dsh-purge@1.1.77 --dsh-version <你的精
 
 | 插件版本 | 适配 dsh | 说明 |
 |---|---|---|
-| **1.1.77**（当前版） | **0.2.2-rc.5**（`>=0.2.0-rc.1 <0.3.0`） | 新增 DSH 官方 format 1 自定义插件市场索引（`https://zxeb.github.io/dsh-purge/index.json`）、标准 `.tgz` Release 发行包与跨平台一键远程安装脚本；声明 `engines.dsh` 兼容范围 |
+| **1.1.78**（当前版） | **0.2.2-rc.5**（`>=0.2.0-rc.1 <0.3.0`） | 修复桌面 Apply 校验失败后遗留半改目录，回滚本次已写入的宿主补丁（#10） |
+| **1.1.77** | **0.2.2-rc.5**（`>=0.2.0-rc.1 <0.3.0`） | 新增 DSH 官方 format 1 自定义插件市场索引（`https://zxeb.github.io/dsh-purge/index.json`）、标准 `.tgz` Release 发行包与跨平台一键远程安装脚本；声明 `engines.dsh` 兼容范围 |
 | 1.1.76 | 0.2.2-rc.5 | 适配 rc.5 全部 332 包 + `pi-ai@1.6`；补齐扩展预设/子代理接口/`CONTENT_REFUSED`，恢复 `#32` `#40` `#56` `#77` `#57` 并修复首次升级重复解包 |
 | 1.1.76 同版向下 | 0.2.2-rc.1~rc.4、0.2.1-rc.x、0.2.0-rc.2 | 状态探测 **0 回归**，旧写法锚点与 `listChildren` 回退均保留 |
 | 1.1.75 | 0.2.2-rc.3 | 修复 `{{cwd}}` 变量缺失、组装兜底丢工具与 DSML 正文重试 |

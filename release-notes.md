@@ -1,3 +1,13 @@
+# 1.1.78
+
+## 中文
+
+- 修复桌面端 Apply 校验失败后遗留半改目录的问题。现在先在临时目录解包并打补丁，校验通过后才启用 `resources/app`。失败时保留原目录，并回滚本次已写入的宿主补丁。见 [#10](https://github.com/ZXEB/dsh-purge/issues/10)。
+
+## English
+
+- Fixed desktop Apply leaving a partially patched directory after validation fails. Apply now stages extraction and patches before moving them to `resources/app`. On failure it preserves the previous directory and rolls back host patch writes from that attempt. See [#10](https://github.com/ZXEB/dsh-purge/issues/10).
+
 # 1.1.77
 
 ## 中文

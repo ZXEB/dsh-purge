@@ -47,6 +47,7 @@
 - [十、常见问题（FAQ）](#十常见问题faq)
 - [十一、兼容性](#十一兼容性)
 - [十二、署名与许可](#十二署名与许可)
+- [GitHub Star 增长趋势](#github-star-增长趋势)
 
 ---
 
@@ -447,3 +448,14 @@ dsh plugin --profile web allow-version dsh-purge@1.1.78 --dsh-version <你的精
 本项目按 MIT「现状」提供，不担保完整性与适用性；部署、运行、修改、分发及其产生的一切结果由使用者自行承担。
 
 **许可**：MIT，见 [LICENSE](LICENSE)（版权行保留原作者 `Copyright (c) 2026 小杨`）。
+
+---
+
+## GitHub Star 增长趋势
+
+<a href="https://www.star-history.com/?repos=ZXEB%2Fdsh-purge&amp;type=date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=ZXEB/dsh-purge&amp;type=Date&amp;theme=dark">
+    <img alt="ZXEB/dsh-purge 在 GitHub 上的累计 Star 数随日期变化的趋势图" src="https://api.star-history.com/svg?repos=ZXEB/dsh-purge&amp;type=Date">
+  </picture>
+</a>

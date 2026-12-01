@@ -201,7 +201,7 @@ catch (err) { console.warn(...); return { sections: [], contexts: [], tools: [] 
 
 生效条件很窄：`provider === "opencode-go"` 且模型名匹配 `deepseek-v4.1-flash` 且本轮带工具。其余流量原样透传（见测试用例）。`DSH_TOOL_FORMAT` 同时加入 `continue-retry` 的 `PERMANENT_CODES`，避免自动「继续」反复烧 token。
 
-> 代价：命中条件的请求会在本次回复结束、校验通过后才下发首段输出，首字有延迟。这是「先校验再显示」换来的确定性。
+> 注：早期实现采用整包 `collect()` 缓冲再统一 `yield`，会导致首字延迟并使 DSH 原生 `sessionStats` 把整段生成时间误算进 TTFT、导致 `decodeMs` 缩至几十毫秒而 TPS 虚高数万 tok/s。现已改为**流式透传 + 宿主 `agent/request-error` 单次重试**（正常响应零整包缓冲，TTFT/TPS 与真实流式一致；仅在出现 DSML 泄漏时抑制泄漏块并通过 `DSH_TOOL_FORMAT_RETRY` 触发宿主干净重试）。
 
 ### 8.4 本轮验证
 

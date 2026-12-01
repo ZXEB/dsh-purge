@@ -1,3 +1,13 @@
+# 1.1.79
+
+## 中文
+
+- 修复 `native-tool-compat` 整包缓冲导致的首字延迟与 DSH 会话统计失真问题（`opencode-go / deepseek-v4.1-flash` 场景下此前会把整步生成时间算作 TTFT、导致输出速度 TPS 虚高至数万 tok/s）。现改为实时流式透传，仅在检测到 DSML 工具调用泄漏时抑制泄漏片段并通过宿主 `agent/request-error`（`DSH_TOOL_FORMAT_RETRY`）触发单次干净重试，连续泄漏仍以 `DSH_TOOL_FORMAT` 止损。
+
+## English
+
+- Fixed `native-tool-compat` whole-response buffering that caused delayed first-token display and skewed DSH session stats (on `opencode-go / deepseek-v4.1-flash`, total generation time was counted as TTFT while decode time shrank to tens of milliseconds, inflating TPS to tens of thousands of tok/s). The guard now streams chunks live in real time and delegates DSML leak recovery to a single clean host retry via `agent/request-error` (`DSH_TOOL_FORMAT_RETRY`), still halting on repeated leaks with `DSH_TOOL_FORMAT`.
+
 # 1.1.78
 
 ## 中文

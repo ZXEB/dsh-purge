@@ -84,8 +84,8 @@
     "install": {
       "preferred": "tarball",
       "market": "https://zxeb.github.io/dsh-purge/index.json",
-      "tarball": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz",
-      "zip": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.zip",
+      "tarball": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz",
+      "zip": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.zip",
       "git": "https://github.com/ZXEB/dsh-purge.git"
     },
     "compatibility": {

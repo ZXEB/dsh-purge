@@ -1,5 +1,5 @@
 ﻿========================================================================
- dsh-purge 1.1.80  快速开始
+ dsh-purge 1.1.81  快速开始
  适配 dsh 0.2.3-alpha.4（兼容 >=0.2.0-rc.1 <0.3.0）
 ========================================================================
 
@@ -20,10 +20,10 @@
 【方式二：直接粘贴安装包网址（DSH 界面「添加插件」或命令行）】
 
   安装包地址：
-    https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz
+    https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz
 
   或命令行（桌面端把 web 换成 desktop）：
-    dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz"
+    dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz"
 
 
 【方式三：Windows 一键远程安装脚本（免手动下载，带 SHA256 校验）】
@@ -36,8 +36,8 @@
 
 【方式四：无网离线安装】
 
-  拷贝 Release 里的 dsh-purge-1.1.80.tgz 到纯英文路径（如 D:\dsh-plugins\），运行：
-    dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.80.tgz
+  拷贝 Release 里的 dsh-purge-1.1.81.tgz 到纯英文路径（如 D:\dsh-plugins\），运行：
+    dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.81.tgz
 
   或解压源码 zip 到纯英文路径，在该目录运行：
     powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop

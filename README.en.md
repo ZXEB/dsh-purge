@@ -5,7 +5,7 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.80</strong> (targets <code>dsh 0.2.3-alpha.4</code>)
+  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.81</strong> (targets <code>dsh 0.2.3-alpha.4</code>)
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`**
 Paste the tarball URL into **Plugins → Add plugin**, or run it via CLI (swap `web` for `desktop` on the Desktop app, and fully quit the Desktop app first):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz"
 ```
 
 ### 3. Remote install script (with SHA256 check)
@@ -91,10 +91,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. Offline install
 
-Download `dsh-purge-1.1.80.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
+Download `dsh-purge-1.1.81.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.80.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.81.tgz
 ```
 
 Or extract the zip to an ASCII-only path and run `install.ps1 -Profile desktop`. If `dsh` isn't in `PATH`, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
@@ -164,6 +164,7 @@ Detailed anchor-by-anchor notes live in [ADAPTATION-NOTES.md](ADAPTATION-NOTES.m
 
 | Plugin | dsh | Summary |
 |---|---|---|
+| **1.1.81** | **0.2.3-alpha.4** (`>=0.2.0-rc.1 <0.3.0`) | Added the purge power switch (panel / `purge_power` / CLI / `POST /dsh-purge/power`; state in `$DSH_HOME/dsh-purge/power.json`, missing file means on); fixed the desktop restore no-op with real originals backfilled from `app.asar`; fixed Windows `EPERM` rename-overwrite; the switch now only touches the host bound to the current `DSH_HOME` |
 | **1.1.80** | **0.2.3-alpha.4** (`>=0.2.0-rc.1 <0.3.0`) | Adapted to 0.2.3-alpha.4: recalibrated nine anchors (escalation ladder, approval pipeline, prompt assembly, DeepSeek Messages adapter) and added the `dsh-tools/lib/shared-*` and `dsh-tool-registry-ptc` file keys |
 | 1.1.79 | 0.2.2-rc.5 (`>=0.2.0-rc.1 <0.3.0`) | Stream `native-tool-compat` live instead of buffering whole responses, fixing TTFT/TPS distortion |
 | **1.1.78** | **0.2.2-rc.5** | Stage Desktop Apply until validation succeeds and roll back writes on failure (#10) |

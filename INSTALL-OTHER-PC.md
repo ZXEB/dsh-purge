@@ -10,7 +10,7 @@
 3. 搜索 **dsh-purge** 并点击 **「安装」**，重启 DSH 后在侧栏点 **「清洗 → 应用」** 即可。
 
 也可以在 **「插件 → 添加插件」** 直接粘贴 `.tgz` 链接：
-`https://github.com/ZXEB/dsh-purge/releases/download/v1.1.79/dsh-purge-1.1.79.tgz`
+`https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz`
 
 ---
 
@@ -35,11 +35,11 @@
 
 从 [GitHub Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下载下面任意一个文件拷到目标机（U 盘 / 局域网 / 网盘都行）：
 
-- **方式 A（推荐，最省事）**：下载 `dsh-purge-1.1.79.tgz` 放到纯英文路径（例如 `D:\dsh-plugins\dsh-purge-1.1.79.tgz`），直接执行：
+- **方式 A（推荐，最省事）**：下载 `dsh-purge-1.1.81.tgz` 放到纯英文路径（例如 `D:\dsh-plugins\dsh-purge-1.1.81.tgz`），直接执行：
   ```powershell
-  dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.79.tgz
+  dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.81.tgz
   ```
-- **方式 B（使用本地脚本）**：下载 `dsh-purge-1.1.79.zip`，解压到**纯英文路径**，例如：
+- **方式 B（使用本地脚本）**：下载 `dsh-purge-1.1.81.zip`，解压到**纯英文路径**，例如：
 
 ```text
 D:\dsh-plugins\dsh-purge\

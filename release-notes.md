@@ -1,3 +1,43 @@
+# 1.1.81
+
+## 中文
+
+- 新增**破甲总开关**：面板拨动开关 / `purge_power` 工具 / `dsh-purge --on|--off|--toggle` / `POST /dsh-purge/power` 四个入口，状态存 `$DSH_HOME/dsh-purge/power.json`（缺文件=开）。
+- **关**：提示词注入立刻停（`dsh-purge` 段、assemble 改写、hung 全文兜底全部让路，模型下一轮就回到原版），同时把宿主补丁按备份还原；**开**：注入立刻恢复并重新打补丁。注入层即时生效，宿主代码层重启后完全生效。
+- 修复官方桌面端「还原」空转：staged 解包不落地 `.dshpurge.bak`，现在还原前会从 `app.asar` / `app.asar.bak` 现取**真原件**补齐备份（`backfillOriginalBackups`）。
+- 修复 Windows 上 `rename` 覆盖已存在文件偶发 `EPERM`（安全软件/句柄）导致备份与原子写失败：退化为「先删目标再 rename」，`atomicWriteSync` 再退化为直接覆盖写。
+- 开关只作用于本 `DSH_HOME` 对应的那一个宿主，不再枚举全机安装——同机另一套 DSH 不会被连带改动。
+
+## English
+
+- New **purge power switch** with four entry points: the panel toggle, the `purge_power` tool, `dsh-purge --on|--off|--toggle`, and `POST /dsh-purge/power`. State lives in `$DSH_HOME/dsh-purge/power.json` (missing file means on).
+- **Off** stops prompt injection immediately (the `dsh-purge` sections, the assemble rewrite, and the hung-prompt fallback all stand down, so the model reverts on the next turn) and restores host patches from backup; **on** brings injection back and re-applies the patches. The inject layer is instant, the host code layer needs a restart.
+- Fixed a no-op Restore on the official desktop build: staged extraction never leaves `.dshpurge.bak` files, so restore now pulls **real originals** out of `app.asar` / `app.asar.bak` first (`backfillOriginalBackups`).
+- Fixed intermittent `EPERM` on Windows when renaming over an existing file (security software or open handles) breaking backups and atomic writes: falls back to delete-then-rename, and `atomicWriteSync` falls back to an overwrite write.
+- The switch only touches the one host that belongs to this `DSH_HOME`; other DSH installs on the same machine are left alone.
+
+# 1.1.80
+
+## 中文
+
+- 适配 dsh `0.2.3-alpha.4`（npm `alpha` / 桌面 `develop` 频道最新版）：重新校准 9 条补丁锚点，`#13` `#14` 沙箱升级阶梯与授信、`#18` 重复调用守卫、`#40` complete 提示词保留注入、`#55` 系统提示每步覆盖、`#62` 无审批通道放行、`#72` Messages system 字段、`#74` 首次 assemble 前挂载。
+- `#55` 迁移到 `dsh-llm-deepseek`：`inHistory` 现在由适配器从 `model.systemPromptUpdate` 自行推导，改为恒 `false`。
+- `#60` 迁移到新包 `dsh-tool-registry-ptc`（`run_code` 的沙箱参数说明独立成包）。
+- `#62` 增加 `dsh-tools/lib/shared-*.js` 共享 chunk 扫描（哈希随版本变，按目录匹配）。
+- `peerDependencies` 的 cordis 放宽为 `>=4.0.1`（0.2.3 起宿主用 `4.2.0-alpha.3`，预发布版不满足 `^4.0.1`）。
+- 修正 `_compat-test` 中 `installNativeToolGuard` 幂等断言（流式重构后一次安装挂两条钩子）。
+- `#82` / `#87` / `#88` 在 0.2.3 上无宿主锚点，保持可选、状态 `skipped`，不影响功能。
+
+## English
+
+- Adapted to dsh `0.2.3-alpha.4` (latest npm `alpha` / desktop `develop` channel): recalibrated nine patch anchors — `#13` `#14` sandbox escalation ladder and grant, `#18` repeat-tool guard, `#40` complete prompt keeps inject, `#55` per-step system prompt replacement, `#62` fail-open without approval channel, `#72` Messages system field, `#74` prepare assemble before the first step.
+- `#55` moved to `dsh-llm-deepseek`: `inHistory` is now derived by the adapter from `model.systemPromptUpdate`, pinned to `false`.
+- `#60` moved to the new `dsh-tool-registry-ptc` package (`run_code` sandbox parameter docs now ship separately).
+- `#62` now scans `dsh-tools/lib/shared-*.js` chunks (the hash changes per release, so the directory is scanned instead of a fixed filename).
+- `peerDependencies` cordis widened to `>=4.0.1` (0.2.3 ships `4.2.0-alpha.3`, a prerelease that `^4.0.1` rejects).
+- Fixed the `installNativeToolGuard` idempotence assertion in `_compat-test` (after the streaming rewrite one install registers two hooks).
+- `#82` / `#87` / `#88` have no host anchor on 0.2.3; they stay optional and report `skipped` with no functional impact.
+
 # 1.1.79
 
 ## 中文

@@ -214,6 +214,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"btn.revert": "还原",
 			"btn.uninstall": "卸载",
 			"btn.uninstall.busy": "卸载中…",
+			"power.title": "破甲总开关",
+			"power.on": "开 · 提示词注入 + 宿主补丁生效",
+			"power.off": "关 · 不注入，宿主回到原版",
+			"power.busy": "切换中…",
+			"power.notice.on": "破甲已开启：注入即时恢复，宿主补丁重启后完全生效。",
+			"power.notice.off": "破甲已关闭：注入即时停止，宿主补丁已还原，重启后宿主回到原版。",
 			"uninstall.title": "卸载 dsh-purge",
 			"uninstall.body": "是否卸载？卸载将还原回原版，并清除本插件的全部文件与补丁。",
 			"uninstall.confirm": "确认卸载",
@@ -554,6 +560,12 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 			"btn.revert": "Restore",
 			"btn.uninstall": "Uninstall",
 			"btn.uninstall.busy": "Uninstalling…",
+			"power.title": "Purge power",
+			"power.on": "On · prompt inject + host patches active",
+			"power.off": "Off · no inject, host restored",
+			"power.busy": "Switching…",
+			"power.notice.on": "Purge on: inject is back now; host patches take full effect after a restart.",
+			"power.notice.off": "Purge off: inject stopped now; host patches restored, stock host after a restart.",
 			"uninstall.title": "Uninstall dsh-purge",
 			"uninstall.body": "Uninstall? This restores the original Harness and removes this plugin completely.",
 			"uninstall.confirm": "Uninstall",
@@ -827,6 +839,18 @@ window.__ModuleLoader__.load({ id: "dsh-purge", factory: (require) => {
 .dshp-metric span{font-size:11px;color:var(--dshp-mute)}
 .dshp-bar{height:3px;border-radius:99px;background:var(--dshp-line);overflow:hidden;margin:8px 0 14px}
 .dshp-bar>i{display:block;height:100%;background:var(--dshp-accent);width:0;transition:width .4s var(--dshp-ease)}
+.dshp-power{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:9px 12px;border:1px solid var(--dshp-line);border-radius:8px;background:var(--dshp-bg)}
+.dshp-power-txt{display:flex;flex-direction:column;gap:2px;line-height:1.3}
+.dshp-power-txt b{font-size:13px;font-weight:600}
+.dshp-power-txt span{font-size:11px;color:var(--dshp-mute)}
+.dshp-switch{position:relative;display:inline-flex;align-items:center;cursor:pointer;flex:none;margin-left:auto}
+.dshp-switch input{position:absolute;opacity:0;width:0;height:0}
+.dshp-switch i{display:block;width:38px;height:20px;border-radius:99px;background:var(--dshp-line);transition:background .15s var(--dshp-ease)}
+.dshp-switch i::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:left .15s var(--dshp-ease)}
+.dshp-switch input:checked+i{background:var(--dshp-accent)}
+.dshp-switch input:checked+i::after{left:21px}
+.dshp-switch input:disabled+i{opacity:.5;cursor:not-allowed}
+.dshp-switch input:focus-visible+i{outline:2px solid var(--dshp-accent);outline-offset:2px}
 .dshp-group{border:1px solid var(--dshp-line);margin:0 0 8px;background:var(--dshp-bg);border-radius:8px;overflow:hidden}
 .dshp-group-h{width:100%;display:flex;align-items:center;gap:10px;padding:9px 12px;border:0;background:transparent;color:inherit;cursor:pointer;font:inherit;text-align:left}
 .dshp-group-h:hover{background:var(--dshp-fill)}
@@ -1375,6 +1399,8 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 			const [ownServers, setOwnServers] = useState("");
 			const [ownLoaded, setOwnLoaded] = useState(false);
 			const [patchBusy, setPatchBusy] = useState(false);
+			const [powerBusy, setPowerBusy] = useState(false);
+			const [powerOn, setPowerOn] = useState(true);
 			const [updateBusy, setUpdateBusy] = useState(false);
 			const [canApplyUpdate, setCanApplyUpdate] = useState(false);
 			const [updateJob, setUpdateJob] = useState(null);
@@ -1546,6 +1572,7 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 					.then((d) => {
 						if (d && d.ok) {
 							setState(d);
+							if (d.power) setPowerOn(d.power.enabled !== false);
 							if (d.channel) setChannel(d.channel);
 							if (d.update && d.update.ok && !d.update.error) setUpdateInfo(d.update);
 							if (d.boot_full_quit && !suppressRestartAsk.current) setAskRestart(true);
@@ -1602,6 +1629,35 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 				setNotice({ kind: "error", text: tr("need.prompt") });
 				setTimeout(() => window.alert(tr("need.prompt")), 0);
 			}, []);
+
+			// 破甲总开关：POST /dsh-purge/power。关=停注入+还原宿主补丁，开=恢复注入+重新打补丁。
+			const setPower = useCallback((next) => {
+				const tr = tRef.current;
+				setPowerBusy(true);
+				setPowerOn(next);
+				fetch("/dsh-purge/power", {
+					method: "POST",
+					headers: { "content-type": "application/json" },
+					credentials: "same-origin",
+					body: JSON.stringify({ enabled: next }),
+				})
+					.then((r) => r.json())
+					.then((d) => {
+						if (!d || !d.ok) {
+							setPowerOn(!next);
+							setNotice({ kind: "error", text: (d && d.error) || "power switch failed" });
+							return;
+						}
+						setPowerOn(d.enabled !== false);
+						setNotice({ kind: "ok", text: tr(next ? "power.notice.on" : "power.notice.off") });
+						loadAll();
+					})
+					.catch((e) => {
+						setPowerOn(!next);
+						setNotice({ kind: "error", text: String(e && e.message ? e.message : e) });
+					})
+					.finally(() => setPowerBusy(false));
+			}, [loadAll]);
 
 			const doAction = useCallback((action, actionKey) => {
 				const tr = tRef.current;
@@ -1942,6 +1998,22 @@ body:not([data-ds-dark-theme]) .dshp-auth-ops button.primary{background:var(--ds
 					h("div", { className: "dshp-metric" }, h("div", { className: "dshp-skel" }), h("div", { className: "dshp-skel", style: { width: "40%" } })),
 				),
 				h("div", { className: "dshp-bar", "aria-hidden": "true" }, h("i", { style: { width: pct + "%" } })),
+				h("div", { className: "dshp-power" },
+					h("label", { className: "dshp-switch", title: t("power.title") },
+						h("input", {
+							type: "checkbox",
+							checked: powerOn,
+							disabled: powerBusy || patchBusy || uninstallBusy,
+							"aria-label": t("power.title"),
+							onChange: (e) => setPower(e.target.checked),
+						}),
+						h("i", null),
+					),
+					h("div", { className: "dshp-power-txt" },
+						h("b", null, t("power.title") + " · " + (powerOn ? "ON" : "OFF")),
+						h("span", null, powerBusy ? t("power.busy") : (powerOn ? t("power.on") : t("power.off"))),
+					),
+				),
 				h(PatchGroups, { state: s }),
 				h(HooksDenySection, { onSaved: loadAll }),
 				h("div", { className: "dshp-row", style: { marginTop: 14 } },

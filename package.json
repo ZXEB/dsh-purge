@@ -1,6 +1,6 @@
 {
   "name": "dsh-purge",
-  "version": "1.1.79",
+  "version": "1.1.81",
   "description": "DeepSeek Harness 本地运行时适配插件：一张可回滚的宿主默认值与提示词段补丁表，支持面板状态查看、一键应用/还原/卸载。 Local runtime adaptation plugin for DeepSeek Harness - a reversible patch table for host defaults and prompt segments.",
   "type": "module",
   "main": "lib/index.js",
@@ -84,8 +84,8 @@
     "install": {
       "preferred": "tarball",
       "market": "https://zxeb.github.io/dsh-purge/index.json",
-      "tarball": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.79/dsh-purge-1.1.79.tgz",
-      "zip": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.79/dsh-purge-1.1.79.zip",
+      "tarball": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz",
+      "zip": "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.zip",
       "git": "https://github.com/ZXEB/dsh-purge.git"
     },
     "compatibility": {
@@ -101,7 +101,11 @@
         "0.2.2-rc.2": "compatible",
         "0.2.2-rc.3": "compatible",
         "0.2.2-rc.4": "compatible",
-        "0.2.2-rc.5": "compatible"
+        "0.2.2-rc.5": "compatible",
+        "0.2.3-alpha.1": "compatible",
+        "0.2.3-alpha.2": "compatible",
+        "0.2.3-alpha.3": "compatible",
+        "0.2.3-alpha.4": "compatible"
       }
     }
   },
@@ -109,7 +113,7 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.0.1"
+    "@deepseek-ai/cordis": ">=4.0.1"
   },
   "engines": {
     "node": ">=18",
@@ -119,5 +123,5 @@
     "name": "ZXEB",
     "url": "https://github.com/ZXEB"
   },
-  "dshTarget": "0.2.2-rc.5"
+  "dshTarget": "0.2.3-alpha.4"
 }

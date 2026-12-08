@@ -10,6 +10,7 @@ function printStatus(state) {
   out.push("dsh-purge 状态 / Status");
   out.push("  宿主 / surface " + (state.surface || "web"));
   out.push("  DSH_HOME      " + state.dsh_home);
+  out.push("  破甲 / power   " + (state.power?.enabled === false ? "关 off（不注入，宿主补丁已还原）" : "开 on"));
   if (state.desktop_install) out.push("  桌面安装       " + state.desktop_install);
   if (state.ai_base) {
     out.push("  插件根 / root  " + state.ai_base);
@@ -36,16 +37,35 @@ function printStatus(state) {
 }
 
 async function main() {
-  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--help"].includes(a));
+  const mode = args.find((a) => ["--apply", "--revert", "--uninstall", "--status", "--edit", "--on", "--off", "--toggle", "--help"].includes(a));
 
   if (mode === "--help" || args.includes("-h")) {
     console.log(`dsh-purge 用法:
   dsh-purge --status     显示状态
   dsh-purge --apply      应用全部清洗（提示词+代码+shim+override）
+  dsh-purge --on         打开破甲总开关（注入 + 宿主补丁）
+  dsh-purge --off        关闭破甲总开关（停注入 + 还原宿主补丁）
+  dsh-purge --toggle     翻转破甲总开关
   dsh-purge --revert     回滚还原
   dsh-purge --uninstall  卸载插件（已应用则先还原）
   dsh-purge --edit       编辑注入文件 prompt-inject.md
   dsh-purge --help       帮助`);
+    return;
+  }
+
+  if (mode === "--on" || mode === "--off" || mode === "--toggle") {
+    const before = await core.gatherState();
+    const current = before.power?.enabled !== false;
+    const next = mode === "--on" ? true : mode === "--off" ? false : !current;
+    const r = await core.setPurgePower(next);
+    console.log(`破甲总开关 / power: ${current ? "开 on" : "关 off"} → ${r.enabled ? "开 on" : "关 off"}`);
+    console.log(`  power_file  ${r.power_file}`);
+    console.log(`  宿主补丁     applied=${r.applied} reverted=${r.reverted}`);
+    if (r.shim) console.log(`  shim        ${JSON.stringify(r.shim)}`);
+    for (const [p, e] of r.errors || []) console.log(`  ⚠ ${p}: ${e}`);
+    console.log(r.needsRestart
+      ? "  → 注入层已即时生效；宿主补丁层重启 dsh 后完全生效。"
+      : "  → 仅改开关，未动宿主文件。");
     return;
   }
 

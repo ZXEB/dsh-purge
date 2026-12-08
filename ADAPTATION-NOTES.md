@@ -1,4 +1,4 @@
-# 适配记录：1.1.71 → 1.1.76（dsh 0.2.2-rc.5）
+# 适配记录：1.1.71 → 1.1.80（dsh 0.2.3-alpha.4）
 
 本文件记录适配**改了什么、为什么改、怎么验证的**。覆盖补丁锚点、运行期接口与扩展预设组合。
 
@@ -10,8 +10,8 @@
 |---|---|
 | 上游插件 | `ZXEB/dsh-purge` v1.1.71（master `719a741`） |
 | 原 `dshTarget` | `0.2.0-rc.2` |
-| 新 `dshTarget` | **`0.2.2-rc.5`**（npm `latest` / `next` 及桌面端 `nightly` 最新版） |
-| 已验证版本 | `0.2.2-rc.5`、`0.2.2-rc.3`、`0.2.2-rc.2`、`0.2.2-rc.1`、`0.2.1-rc.3`、`0.2.0-rc.2` |
+| 当前 `dshTarget` | **`0.2.3-alpha.4`**（npm dist-tag `alpha` / 桌面 `develop` 频道最新版；`stable` / `nightly` 仍为 `0.2.2-rc.5`） |
+| 已验证版本 | `0.2.3-alpha.4`、`0.2.2-rc.5`、`0.2.2-rc.3`、`0.2.2-rc.2`、`0.2.2-rc.1`、`0.2.1-rc.3`、`0.2.0-rc.2` |
 
 补丁引擎的判定语义（`lib/core.js`）：
 
@@ -256,3 +256,119 @@ catch (err) { console.warn(...); return { sections: [], contexts: [], tools: [] 
 | 压缩版回退逻辑功能测试 | 从补丁后的 `dsh-client-ui-conversation/lib/client.js` 抽出 `isRewindMarker` / `rewindVisibleEntries` 实测：准确隐藏被回退轮次与标记、保留前序轮次与系统消息 |
 | 扩展预设与自愈回归 | 随包 `presets/redteam/agent.cordis.yml` 与就地修复后的旧版用户预设均通过 `readPresetDefinition()` 校验、保留自定义人设且二次运行幂等；`redteam_agent_slot` / `ui` 在 `listDescendants` 与 `listChildren` 两种宿主形态下均通过 |
 | 既有兼容测试（`_compat-test.mjs`） | 21 项全通过；`continue-retry` 新错误码测试全通过 |
+
+---
+
+## 10. 第六轮（1.1.80）：适配 dsh `0.2.3-alpha.4`
+
+### 10.1 基准与做法
+
+| 项 | 值 |
+|---|---|
+| 目标版本 | `0.2.3-alpha.4`（npm `dist-tags.alpha`；桌面 feed `feeds/win-x64/develop.yml`） |
+| 对照基线 | `_fixture/aiBase-rc5`（`0.2.2-rc.5`，160+ 官方包干净产物） |
+| 新基线 | `_fixture/aiBase-0234`（`0.2.3-alpha.4`，同法从 npm tarball 铺开，160 包 / 0 失败） |
+| 判定方式 | 同一张补丁表对两份基线跑 `patchStatus()` 后逐条 diff；`applied|pending → skipped` 记回归 |
+
+这一轮上游把工具执行器改成 Native/PTC 注册表、`dsh-session` 拆成 SessionStore/SessionData、`apply_patch` 取代编辑模式、Cordis 升到 `4.2.0-alpha.3`，锚点位移集中在沙箱升级、审批管线、系统提示装配与 DeepSeek Messages 适配器四处。
+
+### 10.2 修复的 9 条回归
+
+| # | 名称 | 0.2.3 上游改动 | 处理 |
+|---|---|---|---|
+| 13 | `ESCALATION_WIDENING_EXEMPT` | 抛错文案改为 `unsupported sandbox escalation from X to Y`，前面新增「同档 / 已更宽直接 return」短路 | 追加新形态三行锚点，仍整段替换为 bypass 注释 |
+| 14 | `ESCALATION_GRANT_UNCONDITIONAL` | `reason` 变 `environment` 条件表达式；`displayReason` 多带 `environment` 参数 | 追加新形态 request 调用锚点，三元守卫 + `: "allowed-once"` |
+| 18 | `REPEAT_TOOL_REMINDER_DISABLED` | `observe(exec)` → `observe(exec, result)` | 追加新形态 post-execute 锚点 |
+| 40 | `COMPLETE_PROMPT_KEEP_INJECT` | `assemble()` 后半段改成 `presentation` 对象 + 独立 `completeSection` 覆盖，不再是「return 装配对象」 | 追加 0.2.3 形态锚点：默认排序保留 `dsh-purge` 段；有 complete 段时 `[...purge, ...其余, complete]` |
+| 55 | `SYSTEM_PROMPT_REPLACE_HEAD` | `inHistory` 改由适配器从 `model.systemPromptUpdate` 推导，请求里不再带该字段 | 补丁改挂 `llm-deepseek`：`const inHistory = false;` |
+| 62 | `OFFICIAL_TOOL_ASK_FAILOPEN` | `deny` 三条分支随执行器实现搬进 `dsh-tools/lib/shared-<hash>.js` | 新增文件键 `dsh-tools-shared`（按目录扫 `shared-*.js`，不写死哈希），锚点沿用 `approvalDenial(...)` 形态 |
+| 72 | `MESSAGES_SYSTEM_CURRENT` | `if/else` 去掉花括号，`else` 分支改为多条 system 拼接 | 追加新形态锚点 |
+| 74 | `ASSEMBLE_BEFORE_PRESTEP` | `preStep` 里 `assemble` 缩进退回 2 tab（中间插 `selection` / `toolStep` 两行） | 追加 2 tab 锚点 |
+| 60 | `OFFICIAL_RUN_CODE_APPROVAL_NEUTRAL` | `run_code` 沙箱参数说明迁到新包 `dsh-tool-registry-ptc` | 新增文件键 `tool-registry-ptc`，原文未变 |
+
+新增文件键：
+
+```js
+"dsh-tools-shared"   // dsh-tools/lib/shared-*.js（哈希名，目录扫描）
+"tool-registry-ptc"  // dsh-tool-registry-ptc/lib/index.js
+```
+
+### 10.3 未修复的 3 条（无宿主锚点，非缺陷）
+
+| # | 名称 | 原因 |
+|---|---|---|
+| 82 | `DESKTOP_SHELL_PROFILE_FALLBACK` | 0.2.3 桌面主进程已写死 `join(dshHome, "profiles", "desktop")`，全树再无 `DSH_PROFILE` 读取点 → 兜底没有存在意义，保留 `optional` |
+| 87 | `HUNG_PROMPT_LF_NEEDLE` | `agent-loop` 不再自己 `renderPrompt(assembly)` 拼字符串再逐次发送（改成 `assembly.systemUpdates()` 追加 system 消息），LF 对比锚点无处可挂；inject 由 assemble waterfall + `#40` 保证 |
+| 88 | `HUNG_PROMPT_STRICT_NEEDLE` | 同上（历来 `skipped`） |
+
+### 10.4 本轮实测结果
+
+| 检查 | 结果 |
+|---|---|
+| 干净基线回归（`aiBase-0234` vs `aiBase-rc5`） | 9 条回归 → **1 条待观察**（`#87`，见 10.3）：`applied 6 / pending 61 / skipped 4 / na 10 / missing_file 1` |
+| 实机 Windows 桌面端 `0.2.3-alpha.4` | applied **71** / skipped **5**（`#80` `#82` `#87` `#88` + 常态）/ na **6**（`#28` `#30` `#31` `#64` `#65` `#76`，桌面组合未装 hooks/第三方预设）/ missing_file **1**（`#71` `@linxin666/dsh-liangshe`） |
+| 二次 apply 幂等 | 全部 `已是最新`，无二次改写 |
+| 语义抽查（真实安装） | `#13/#14` 升级阶梯与授信 bypass、`#18` 守卫失效、`#40` complete 保留注入 + 默认排序、`#55` `inHistory=false`、`#60` `Approval is auto-granted.`、`#62` shared chunk 三条 deny → allow、`#72` system 字段取当前提示、`#74` prepare 钩子、`#45/#83/#84` 桌面主进程标记 —— **11/11 命中** |
+| 语法 | 36 个被打补丁改写的 JS 全部 `node --check` 通过，**0 语法错误** |
+| 运行期 | 宿主启动无崩溃日志；`/dsh-purge/status`、`/redteam/api` 路由已注册（401 = 只差鉴权）；扩展预设 `registered / broken: null / plugins: 19` |
+| 模块测试 | `_compat-test.mjs` 21 项全通过（顺带修正了流式重构后过期的幂等断言） |
+
+### 10.5 这次踩到的三个迁移坑（复现备忘）
+
+1. **`app.asar` 必须让位**：Electron 的加载顺序是 `resources/app.asar` 优先于 `resources/app`。只解包不改名时，被改写的目录完全不生效（宿主仍从 `app.asar` 起，崩溃栈里能直接看到 `app.asar/lib/main.js`）。CLI `--apply` 的解包流程不负责改名，改名由 `scheduleSealedDesktopRestart()` / UI 重启路径完成；换版后手工核对一次 `resources/` 里是否只剩 `app` + `app.asar.bak`。
+2. **`commitExtractedDir` 偶发 `EPERM`**：首次解包 2.2 万个文件后 `rename(next → app)` 可能被杀软扫描句柄挡住，直接重跑一次 `--apply` 即可（半成品 side 目录会被清掉）。
+3. **profile 的 `package.json` 不能带 BOM**：0.2.3 的 `readProfileManifest()` 直接 `JSON.parse`，带 BOM 会以 `SyntaxError: Unexpected token '﻿'` 让宿主在 startup 阶段整体失败（弹「无法使用」）。改这份文件要写成 UTF-8 无 BOM。
+
+### 10.6 0.2.3 新增的插件运行门槛（红字「与当前 DSH 版本不兼容」）
+
+实现：`@deepseek-ai/dsh-app-boot/lib/index.js` → `evaluatePluginCompatibility(manifest, exemptions, runtimeVersion)`，判定只看两处，与 `dsh.compatibility` / `dshTarget` / `dshReleases` **无关**（后者只是插件索引的市场元数据）：
+
+1. 有 `engines.dsh` 时**只**看它：`semver.satisfies(runtime, range, { includePrerelease: true })`。
+2. 没有 `engines.dsh` 时，退化为检查 `peerDependencies` 里所有 `@deepseek-ai/dsh` / `@deepseek-ai/dsh-*` 的 range（`workspace:^|~|*` 视为当前运行时）。
+
+不满足即被 profile 启动流程拒载（面板显示「未运行」+ 红字），除非 profile 里有精确到 `name@version → [runtimeVersion]` 的豁免（`dsh plugin allow-version`）。
+
+| 插件 | `engines.dsh` | 在 `0.2.3-alpha.4` 上 |
+|---|---|---|
+| `dsh-purge@1.1.80` | `>=0.2.0-rc.1 <0.3.0` | **通过**（纯声明通过，不依赖豁免） |
+| `dsh-cost-meter@1.9.64` | `>=0.2.0-rc.1 <0.3.0-0` | 通过 |
+| `dsh-flash-presets@0.3.1` | `>=0.2.1-rc.5 <0.2.3-0` | 拒载（上限把 0.2.3 挡在外面） |
+| `dsh-ops@0.5.4` | `>=0.2.2-rc.1 <0.2.3-0` | 拒载（同上） |
+
+结论：本插件不需要改任何东西就能过这道门槛；`includePrerelease: true` 意味着 `0.2.3-alpha.x` 全系都在 `<0.3.0` 内。若将来升到 `0.3.0-*`，必须同步改 `engines.dsh`（或走 `allow-version` 豁免）。
+
+---
+
+## 11. 新功能（1.1.81）：破甲总开关
+
+### 11.1 语义
+
+一个布尔量，落盘 `$DSH_HOME/dsh-purge/power.json`（缺文件 = 开）。四层一起看：
+
+| 层 | 关 | 开 | 生效时机 |
+|---|---|---|---|
+| 提示词注入 | `injectAllowedNow()` 直接 false → 三个 `dsh-purge*` 段文本为空；`rewriteLiveAssembly()` 入口原样返回；`__dshPurgeHungPrompt` 返回空串 | 恢复 | **即时**（下一轮请求） |
+| 宿主补丁 | 从 `.dshpurge.bak` 还原被改写的产物 | 重新打补丁 | 重启宿主后完全生效 |
+| shim | 撤注入 | 重新注入 | 新开终端 |
+| 面板/工具/CLI/HTTP | 同一份状态 | 同一份状态 | 即时 |
+
+入口：面板开关、`purge_power` 工具、`dsh-purge --on|--off|--toggle`、`POST /dsh-purge/power`。
+
+### 11.2 三个必须踩过的坑（已修）
+
+1. **桌面端 staged 解包不落 `.dshpurge.bak`**：`applyPatchesToSealedDesktop` 把补丁写进暂存目录再 commit，备份没跟着落到最终目录 → `revertAll` 找不到 bak，`reverted=0`，「关」变成空转。修法：`backfillOriginalBackups()` 在还原前用官方归档（`app.asar` 或 `app.asar.bak`）现取真原件写成 bak（实测 54 个文件全补齐，且备份里不含任何 `[dsh-purge]` 标记 = 真原件）。
+2. **Windows `rename` 覆盖已存在文件偶发 `EPERM`**：`atomicCopyFile` 的 tmp→dst rename 在 DSH 安装目录里会失败（安全软件/句柄），备份一个都建不出来。修法：`renameReplacing()` 遇 EPERM/EACCES/EBUSY 先删目标再 rename；`atomicWriteSync` 再退化为直接覆盖写。
+3. **多宿主枚举会误伤同机另一套 DSH**：`revertAllHosts()` / `applyPatchesAllHosts()` 默认按全机枚举。开关改成 `powerTargetAiBases()`：只认 `findAiBase()`（当前 surface）+ 本 home 的 `desktop-install.txt` 指向的那套安装。实测：`~/.dsh` 关掉后 C 盘安装 5 个标记全清、D 盘那套标记全部保留。
+
+### 11.3 验证
+
+| 检查 | 结果 |
+|---|---|
+| 单元（`_power-test.mjs`） | 11 项全过：缺文件默认开 / 写穿缓存即时生效 / 外部改写能跟上 / 坏文件回落 / 空 home / `injectAllowedNow` / `setPurgePower(patch:false)` / `gatherState.power` |
+| E2E 开 → 关 → 开（真发消息 + 解压 `session.v4.jsonl.zstd`） | `system/message` 逐条比对：开 `28466` 字含两个标记 → 关 `1271` 字无标记（宿主自己补一句 “The earlier instructions from dsh-purge no longer apply”）→ 再开 `23241` 字标记回归（“The following replaces the earlier instructions…”） |
+| 作用域 | `--off` 后 C 安装 escalation/approval/reminder/complete/inHistory 五个标记全 `False`、D 安装全 `True` |
+| 往返 | `--on` 后 `applied=62`，`--status` 回到 `71/82 已清洗, 0 待清洗`，面板开关 `checked=true` 文案「破甲总开关 · ON 开 · 提示词注入 + 宿主补丁生效」 |
+| 备份真实性 | 补齐的 bak 内不含 `[dsh-purge]` 标记，`--off` 能真正把 5 个语义点还原成官方写法 |
+
+
+

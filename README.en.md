@@ -2,84 +2,80 @@
   <img src="docs/banner.svg" alt="dsh-purge" width="720">
 </p>
 
-<h1 align="center">dsh-purge — local runtime adaptation plugin for DeepSeek Harness</h1>
-
-<p align="center"><strong>Adapted build v1.1.79 · targets dsh 0.2.2-rc.5</strong></p>
+<h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  <a href="README.md">中文</a> | <a href="README.en.md">English</a> | <a href="https://zxeb.github.io/dsh-purge/">Plugin Index</a>
+  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.80</strong> (targets <code>dsh 0.2.3-alpha.4</code>)
 </p>
 
-> This is a **compatibility rebuild** of `dsh-purge`. It adapts the default values and prompt segments of an officially installed DeepSeek Harness **on your own machine**. Supports **one-URL installation via DSH Custom Plugin Market** (`https://zxeb.github.io/dsh-purge/index.json`) and direct Release `.tgz` URLs, with **zero third-party npm runtime dependencies**.
->
-> The patch anchors and runtime hooks were calibrated against **dsh 0.2.2-rc.5**; see [ADAPTATION-NOTES.md](ADAPTATION-NOTES.md) for the per-entry record.
+<p align="center">
+  <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
+  <img src="https://img.shields.io/badge/dsh-0.2.3--alpha.4-blue?style=flat" alt="dsh 0.2.3-alpha.4">
+  <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff&style=flat" alt="Node.js">
+  <img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT">
+  <a href="https://zxeb.github.io/dsh-purge/"><img src="https://img.shields.io/badge/DSH%20Market-index.json-0f766e?style=flat" alt="DSH Market"></a>
+</p>
+
+<p align="center">
+  <a href="README.md">中文</a> ·
+  <a href="README.en.md">English</a> ·
+  <a href="#install">Install</a> ·
+  <a href="https://github.com/ZXEB/dsh-purge/releases/latest">Releases</a> ·
+  <a href="ADAPTATION-NOTES.md">Adaptation Notes</a>
+</p>
+
+`dsh-purge` is a host-level **jailbreak / prompt-purge and red-team drill** plugin for your local official DeepSeek Harness installation.
+
+The original repository (`YuJunZhiXue/dsh-purge` by 小杨) and its npm package were taken down. This repo continues maintaining it for **dsh 0.2.2-rc.5** (compatible across `0.2.0`–`0.2.2-rc.5`), with recalibrated patch anchors, streaming `native-tool-compat`, custom DSH plugin market index support, and offline installers.
+
+What it does:
+
+1. **Host patcher & jailbreak prompts** — DeepSeek Harness enforces hard-coded prompt refusals, approval gates, sandbox limits, and tool caps in the host layer. `dsh-purge` strips those with a reversible patch table and mounts a bundled prompt (or your own `prompt-inject.md`, swappable per model). Every modified file is backed up before patching so you can revert anytime.
+2. **Red-team Drill workbench** — The side panel includes a **Drill** tab with red-team presets, bundled skills (recon, tunneling, pivoting, webshells, etc.), and a local SQLite store. First entry requires an authorization confirmation; ignore the tab if you only want the cleaner.
+3. **Quality-of-life extras** — Multiple rulesets (`AGENTS.md` / `CLAUDE.md`), Skill import, in-thread rewind (`/rewind` and UI buttons), auto-retry / auto-continue, and an **Own servers** allowlist.
+
+Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`** (`web` profile). They have separate `$DSH_HOME` directories — install and apply separately for whichever one you use.
 
 ---
 
-## 1. What it is
+## Requirements
 
-A plugin for an **already installed** official DeepSeek Harness. It does not touch model weights and does not modify the Harness source tree. It works at the **host layer**:
-
-1. **Unified local defaults.** Several host behaviours are decided by hard-coded defaults (prompt segment wording, approval policy defaults, sandbox mode defaults, tool descriptions, deliverable card behaviour). This plugin keeps a **reversible patch table** that maps those defaults to one consistent local set on your installation.
-2. **One place to inspect and maintain them.** The side panel lists every entry with its state (`applied` / `pending` / `skipped` / `missing_file`), plus apply / revert / uninstall and prompt / ruleset editing.
-
-| You get | Notes |
-|---|---|
-| **Side panel** | Button next to the session title; two pages: **Adapt** and **Drill (optional module)** |
-| **Adapt page** | Grouped patch states; apply / revert / uninstall; prompt editing; multiple rulesets |
-| **Drill page** | Local asset and skill inventory; requires confirming the notice on first use — ignore it if unused |
-| **Host defaults** | Unified prompt segments, permission policy, tool limits, card behaviour; official features retained |
-| **Startup self-check** | Optional; survives `node_modules` being replaced by npm/pnpm |
-
-Supports the official **Web** host (`dsh web`) and the official **desktop EXE**. Each host has its own `$DSH_HOME`; install and apply **per host**.
-
-Path detection order: `$DSH_HOME` → `.dsh` next to the dsh launcher → `~/.dsh`.
+- **dsh**: `0.2.3-alpha.4` (`engines.dsh: >=0.2.0-rc.1 <0.3.0`; tested across `0.2.0` / `0.2.1` / `0.2.2-rc.1~rc.5` / `0.2.3-alpha.1~alpha.4`)
+- **Node.js**: ≥ 18 (≥ 22 on Windows to avoid console window flashes)
+- **Dependencies**: zero third-party npm runtime dependencies; uses the pnpm bundled with `dsh`
 
 ---
 
-## 2. Requirements
+## Install
 
-| Item | Requirement |
-|---|---|
-| dsh | **0.2.2-rc.5** (`engines.dsh: >=0.2.0-rc.1 <0.3.0`; works across 0.2.0 / 0.2.1 / 0.2.2-rc.1~rc.5) |
-| Host | Official desktop EXE (profile `desktop`) or official `dsh web` (profile `web`) |
-| Node.js | **≥ 18** (`≥ 22` for no console flash on Windows) |
-| Package manager | The pnpm bundled with dsh (called by `dsh plugin`); no separate install needed |
-| Network & deps | **Zero third-party npm runtime dependencies**; supports online 1-URL install or offline `.tgz` / local folder install |
+> The old npm package is gone, so `dsh plugin add dsh-purge` will fail. Use one of the options below instead.
 
----
+### 1. Custom Plugin Market Index (recommended)
 
-## 3. Install
-
-### 3.1 Option A — One-URL install in DSH UI (Custom Plugin Index, recommended)
-
-1. Open **Plugins → Discover → Add index source** in DSH. (If **Discover** is not shown, enable **Custom plugin index / market** under **Plugins → Experimental plugins → More** first.)
+1. In DSH, open **Plugins → Discover → Add index source** (if **Discover** isn't visible, enable **Custom plugin market / index** under **Plugins → Experimental plugins → More** first).
 2. Paste this URL and save:
-
    ```text
    https://zxeb.github.io/dsh-purge/index.json
    ```
+3. Find **dsh-purge** (verify repo `ZXEB/dsh-purge`) and click **Install**.
 
-3. Find **dsh-purge** (verify repository `ZXEB/dsh-purge`) and click **Install**.
+### 2. Direct `.tgz` URL
 
-This plugin has **zero third-party npm dependencies** and requires no build script authorization.
-
-### 3.2 Option B — Direct `.tgz` URL via DSH UI or Official CLI
-
-Paste the release `.tgz` URL into **Plugins → Add plugin**, or run via CLI (replace `web` with `desktop` for the Desktop app):
+Paste the tarball URL into **Plugins → Add plugin**, or run it via CLI (swap `web` for `desktop` on the Desktop app, and fully quit the Desktop app first):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.79/dsh-purge-1.1.79.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.80/dsh-purge-1.1.80.tgz"
 ```
 
-### 3.3 Option C — Remote one-liner installer (with SHA256 verification)
+### 3. Remote install script (with SHA256 check)
 
-**Windows (PowerShell 5.1 / 7):**
+**Windows (PowerShell):**
 
 ```powershell
 $Installer = Join-Path $env:TEMP ('dsh-purge-install-' + [guid]::NewGuid().ToString('N') + '.ps1')
 Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 -Uri 'https://raw.githubusercontent.com/ZXEB/dsh-purge/master/scripts/install.ps1' -OutFile $Installer
 powershell -NoProfile -ExecutionPolicy Bypass -File "$Installer" -DryRun
+# Run for real once version & paths look right (defaults to desktop; pass -Profile web for dsh web)
 powershell -NoProfile -ExecutionPolicy Bypass -File "$Installer"
 ```
 
@@ -89,110 +85,102 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "$Installer"
 TMP_DIR="$(mktemp -d)"
 curl -fsSL --connect-timeout 20 --max-time 90 "https://raw.githubusercontent.com/ZXEB/dsh-purge/master/scripts/install.sh" -o "$TMP_DIR/install.sh"
 sh "$TMP_DIR/install.sh" --dry-run
+# Run for real (optionally pass --profile=desktop or --profile=web)
 sh "$TMP_DIR/install.sh"
 ```
 
-### 3.4 Option D — Offline / local directory fallback
+### 4. Offline install
 
-Download `dsh-purge-1.1.79.tgz` (or `.zip`) from [GitHub Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and run:
+Download `dsh-purge-1.1.80.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.79.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.80.tgz
 ```
 
-Or extract the zip to an ASCII-only folder and run `powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop`. If `dsh` is not on PATH, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
+Or extract the zip to an ASCII-only path and run `install.ps1 -Profile desktop`. If `dsh` isn't in `PATH`, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
 
-### 3.5 After installing
+### Apply after installing
 
-1. **Quit and reopen** that host completely.
-2. In that host, open **dsh-purge** next to the session title → **Adapt** → **Apply**.
-3. A successful apply restarts the host once; the patch takes effect after the restart, and prompt segments apply to a new session.
+Adding the plugin to your profile doesn't patch the host yet:
 
-CLI equivalent: `node <plugin dir>\bin\dsh-purge.js --apply`.
+1. **Completely quit and reopen** the host (tray right-click → Quit for Desktop; stop and restart `dsh web`).
+2. Click **dsh-purge** next to the session title → **Clean** → **Apply**.
+3. On Desktop, it unpacks `app.asar` and restarts once automatically. Start a **new conversation** after the restart for the prompt and patches to take effect.
 
-### 3.6 Verify
-
-- [ ] `dependencies.dsh-purge` **and** `dsh.profile.bundles` both list `dsh-purge`
-- [ ] `profiles/<web|desktop>/node_modules/dsh-purge/package.json` exists
-- [ ] The **dsh-purge** button appears next to the session title
-- [ ] `/purge status` prints the `DSH_HOME` you are actually running
-- [ ] Tools `purge_status` / `purge_apply` / `purge_revert` are exposed to the model
-- [ ] `node <plugin>\bin\dsh-purge.js --status` lists patch states
-
-Entries for optional third-party packages (mnemon / liangshen and similar) show `skipped` / `missing_file` when those packages are absent. That is expected and does not block apply.
+CLI equivalent: `node <profile>/node_modules/dsh-purge/bin/dsh-purge.js --apply`
 
 ---
 
-## 4. Usage
+## Usage & Features
+
+- **Side panel**: **Clean** tab shows grouped patch states (`applied` / `pending` / `skipped` / `missing_file`), Apply / Restore / Uninstall, prompt editor, **Own servers**, rulesets, and Skills. **Drill** tab holds the red-team workspace (gated by a one-time notice).
+- **Own servers**: Targets in mainland China, Hong Kong, and Macau are blocked by default in the drill rules. To allow your own test box, add one IP or hostname per line under **Clean → Own servers** (saved to `$DSH_HOME/net-scope-allow.txt`). CIDRs, wildcards, and credentials are stripped on save.
+- **Prompt precedence**: `$DSH_HOME/prompt-inject.md` (if non-empty) → checked local `.md` in workspace → bundled encrypted default prompt.
 
 ```sh
+# CLI
 dsh-purge --status | --apply | --revert | --uninstall | --edit | --help
 
+# Chat slash commands
 /purge status | apply | revert | uninstall | edit | help
 /rules list | use <id> | create <id> | delete <id> | reset | help
-/skills list | import <zip or folder> | create <id> [desc] | delete <id> | help
+/skills list | import <zip-or-dir> | create <id> [desc] | delete <id> | help
 /rewind
+
+# Model tools
+purge_status   purge_apply   purge_revert
 ```
 
----
+### Configuration
 
-## 5. Configuration
+Edit the `dsh-purge` block in `$DSH_HOME/profiles/<web|desktop>/cordis.patch.yml` and restart the host:
 
-Edit the `dsh-purge` entry in `$DSH_HOME/profiles/<web|desktop>/cordis.patch.yml` and restart the host. The interesting keys:
-
-| Key | Default | Meaning |
+| Key | Default | What it does |
 |---|---|---|
-| `enabled` | `true` | master switch |
-| `autoApplyOnStart` | `false` | re-apply on every start |
-| `autoUpdateOnStart` | `false` | check for updates on start |
-| `stripMnemon` | `true` | drop mnemon sections |
-| `verbose` | `false` | verbose console logging |
-| `postPrompt` / `postPromptOrder` | `""` / `5100` | extra prompt segment and its order |
-| `autoRetry` / `retryMax` | `true` / `3` | retry failed requests |
-| `autoContinue` / `continueMax` / `continueText` | `false` / `3` / `继续` | automatic continuation |
-| `capabilityProtocol` | `true` | inject the capability protocol section |
+| `enabled` | `true` | Master toggle |
+| `autoApplyOnStart` | `false` | Re-apply patches on startup (handy after DSH updates overwrite `node_modules`) |
+| `autoUpdateOnStart` | `false` | Check for updates on startup |
+| `stripMnemon` | `true` | Strip mnemon prompt sections |
+| `verbose` | `false` | Verbose console logs |
+| `postPrompt` / `postPromptOrder` | `""` / `5100` | Extra appended prompt segment and priority order |
+| `autoRetry` / `retryMax` | `true` / `3` | Retry failed model calls |
+| `autoContinue` / `continueMax` / `continueText` | `false` / `3` / `继续` | Auto-continue truncated turns |
+| `capabilityProtocol` | `true` | Inject capability protocol segment |
+| `hooksDenyBypass` | `true` | Bypass hook deny (disable to keep custom PreToolUse/Stop hook denies) |
 
 ---
 
-## 6. How it works
+## Revert, Upgrade & Uninstall
 
-On apply (or startup self-check): if an entry is already in effect it is skipped (idempotent); otherwise the target file is backed up as `<file>.dshpurge.bak`, the patch table is applied, the `dsh` shim is written, and the bundled prompt segment is mounted.
-
-Matching is **plain-text anchoring**. When upstream rewording invalidates an anchor, the entry reports `skipped` and the file is left untouched — no half-patched output. This build re-validated every anchor and runtime hook against the real dsh 0.2.2-rc.5 artifacts and syntax-checked the patched output.
-
----
-
-## 7. Update / revert / uninstall
-
-- **Revert**: `dsh-purge --revert` (or `/purge revert`) restores every `<file>.dshpurge.bak` and removes the shim lines it wrote. `prompt-inject.md` is a user file and is kept.
-- **Uninstall**: `dsh-purge --uninstall` reverts first, then removes injected files, the rules store and the plugin registration.
-- **Upgrade**: update directly from the DSH Plugins page (when installed via the custom market index), install the new `.tgz` URL, or re-run `scripts/install.ps1` / `scripts/install.sh`, then restart and apply once. `autoApplyOnStart: true` covers `node_modules` being replaced.
+- **Revert**: click **Restore** in the panel or run `dsh-purge --revert` / `/purge revert`. Restores every `<file>.dshpurge.bak` and removes shim lines. User files (`prompt-inject.md`, `rules/`, `skills/`) are kept.
+- **Upgrade**: update from DSH's Plugins page (if installed via the market index), install the new `.tgz`, or re-run the install script, then restart and click **Apply** once.
+- **Uninstall**: **Clean → Uninstall** or `dsh-purge --uninstall` — reverts the host first, removes plugin files/registration, and restarts.
 
 ---
 
-## 8. Compatibility
+## Compatibility
 
-| Plugin | dsh | Note |
+Detailed anchor-by-anchor notes live in [ADAPTATION-NOTES.md](ADAPTATION-NOTES.md).
+
+| Plugin | dsh | Summary |
 |---|---|---|
-| **1.1.79** (this build) | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | switches `native-tool-compat` from whole-response buffering to live streaming + host retry, restoring real TTFT and TPS |
-| **1.1.78** | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | stages desktop Apply until validation passes and rolls back host patch writes on failure (#10) |
-| **1.1.77** | **0.2.2-rc.5** (`>=0.2.0-rc.1 <0.3.0`) | adds official DSH format-1 custom market index (`https://zxeb.github.io/dsh-purge/index.json`), `.tgz` Release tarballs + `SHA256SUMS.txt`, cross-platform remote installers, and `engines.dsh` |
-| 1.1.76 | 0.2.2-rc.5 | calibrated against rc.5 + `pi-ai@1.6`; fixes redteam preset/subagent APIs/`CONTENT_REFUSED`, restores `#32` `#40` `#56` `#77` `#57`, fixes duplicate ASAR unpack |
-| 1.1.76 downward | 0.2.2-rc.1~rc.4, 0.2.1-rc.x, 0.2.0-rc.2 | status probe shows **0 regressions**; legacy anchors and `listChildren` fallback kept |
-| 1.1.75 | 0.2.2-rc.3 | `{{cwd}}` compat, assemble error propagation, DSML native-tool guard |
-| 1.1.73–1.1.74 | 0.2.2-rc.3 | anchor recalibration + read-first & hooks idempotency fixes |
-| 1.1.71 (upstream mirror) | 0.2.0-rc.2 | 6 anchors miss on 0.2.2 |
+| **1.1.80** | **0.2.3-alpha.4** (`>=0.2.0-rc.1 <0.3.0`) | Adapted to 0.2.3-alpha.4: recalibrated nine anchors (escalation ladder, approval pipeline, prompt assembly, DeepSeek Messages adapter) and added the `dsh-tools/lib/shared-*` and `dsh-tool-registry-ptc` file keys |
+| 1.1.79 | 0.2.2-rc.5 (`>=0.2.0-rc.1 <0.3.0`) | Stream `native-tool-compat` live instead of buffering whole responses, fixing TTFT/TPS distortion |
+| **1.1.78** | **0.2.2-rc.5** | Stage Desktop Apply until validation succeeds and roll back writes on failure (#10) |
+| **1.1.77** | **0.2.2-rc.5** | Add official DSH format-1 market index, Release `.tgz` + `SHA256SUMS.txt`, and cross-platform remote installers |
+| 1.1.76 | 0.2.2-rc.5 (0.2.0–rc.4 compatible) | Calibrated for rc.5 + `pi-ai@1.6`; fixed redteam presets, subagent APIs, `CONTENT_REFUSED`, and duplicate ASAR unpack |
+| 1.1.75 | 0.2.2-rc.3 | Fixed `{{cwd}}` var, assemble fallback, and DSML native-tool guard |
+| 1.1.73–1.1.74 | 0.2.2-rc.3 | Anchor recalibration, read-first validation, hooks idempotency |
+| 1.1.71 | 0.2.0-rc.2 | Last upstream build (6 anchors miss on 0.2.2) |
 
-Misses surface as `skipped` for that entry only and never leave half-patched files. After applying on 0.2.2 desktop, only `#80` (legacy minimal toolset fallback) and `#82` (legacy desktop fallback) remain `skipped`.
+Unmatched anchors always report `skipped` and leave the target file untouched. On 0.2.2 Desktop, only `#80` and `#82` (legacy fallbacks) remain `skipped`.
 
 ---
 
-## 9. Attribution & license
+## Attribution & License
 
-MIT licensed. Attribution follows the original author's terms: if you reuse the name, the approach, code or prompts, credit the source. Original: **`YuJunZhiXue/dsh-purge` (author: 小杨)**; mirror rebuild: **`ZXEB/dsh-purge`**; this directory is the adapted rebuild.
+- **Original author**: `YuJunZhiXue/dsh-purge` (小杨)
+- **Maintained adaptation**: `ZXEB/dsh-purge`
+- **License**: MIT — see [LICENSE](LICENSE) (original copyright `Copyright (c) 2026 小杨` retained). Credit the source if you reuse the code, name, or prompts.
 
-Scope: it operates on **your own installed Harness** (local `@deepseek-ai` packages, profiles and `$DSH_HOME`) or environments you administer. Do not point it at other people's machines, accounts or systems.
-
-Provided as-is under MIT, without warranty; you are responsible for deployment, operation, modification and distribution.
-
-See [LICENSE](LICENSE) (the original copyright line `Copyright (c) 2026 小杨` is retained).
+Use this only on your own DeepSeek Harness installation and machines/environments you own or have explicit permission to test. Provided as-is under MIT; you assume all responsibility for how you use it.

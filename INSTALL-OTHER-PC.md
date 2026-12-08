@@ -7,7 +7,7 @@
    ```text
    https://zxeb.github.io/dsh-purge/index.json
    ```
-3. 搜索 **dsh-purge** 并点击 **「安装」**，重启 DSH 后在面板点击 **「适配 → 应用」** 即可。
+3. 搜索 **dsh-purge** 并点击 **「安装」**，重启 DSH 后在侧栏点 **「清洗 → 应用」** 即可。
 
 也可以在 **「插件 → 添加插件」** 直接粘贴 `.tgz` 链接：
 `https://github.com/ZXEB/dsh-purge/releases/download/v1.1.79/dsh-purge-1.1.79.tgz`
@@ -120,7 +120,7 @@ powershell -ExecutionPolicy Bypass -File .\install.ps1 -Profile desktop -DshHome
 ## 4. 让它生效
 
 1. **重新打开**宿主（桌面版双击 EXE；命令行 `dsh web`）。
-2. 会话标题旁点 **dsh-purge** → **适配** → **应用**。
+2. 会话标题旁点 **dsh-purge** → **清洗** → **应用**。
 3. 应用成功后宿主会自重启一次；**重启后再新开一轮对话**，补丁才进入上下文。
 
 第 3 步也可以用命令行代替：
@@ -137,7 +137,7 @@ node D:\dsh-plugins\dsh-purge\bin\dsh-purge.js --apply
 
 - [ ] 会话标题旁出现 **dsh-purge** 按钮，右侧栏能打开
 - [ ] 聊天里 `/purge status` 打印的 `DSH_HOME` 是你这台机在用的那份
-- [ ] 面板「适配」页里绝大多数条目是 `applied`（少数 `skipped` / `missing_file` 属正常）
+- [ ] 面板「清洗」页里绝大多数条目是 `applied`（少数 `skipped` / `missing_file` 属正常）
 - [ ] 模型侧能看到 `purge_status` / `purge_apply` / `purge_revert` 三个工具
 - [ ] `node D:\dsh-plugins\dsh-purge\bin\dsh-purge.js --status` 能列出补丁表
 - [ ] `check.ps1` 末尾给出 `summary: applied=NN pending=M`，且 pending 为 0

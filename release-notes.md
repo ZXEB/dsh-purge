@@ -2,6 +2,7 @@
 
 ## 中文
 
+- 适配 **dsh `0.2.3-alpha.4`**（截至 2026-12-08 的最新开发版：npm `alpha`、GitHub 预发布与桌面端开发渠道同源，2026-12-05 发布）。补丁表沿用 1.1.80 对 alpha.4 的锚点校准，本版无需再改锚点；`--status` 为 `71/82 已清洗、0 待清洗`（其余为可选或该宿主无锚点），`--on` / `--off` / 桌面端「还原」往返均实测通过。
 - 新增**破甲总开关**：面板拨动开关 / `purge_power` 工具 / `dsh-purge --on|--off|--toggle` / `POST /dsh-purge/power` 四个入口，状态存 `$DSH_HOME/dsh-purge/power.json`（缺文件=开）。
 - **关**：提示词注入立刻停（`dsh-purge` 段、assemble 改写、hung 全文兜底全部让路，模型下一轮就回到原版），同时把宿主补丁按备份还原；**开**：注入立刻恢复并重新打补丁。注入层即时生效，宿主代码层重启后完全生效。
 - 修复官方桌面端「还原」空转：staged 解包不落地 `.dshpurge.bak`，现在还原前会从 `app.asar` / `app.asar.bak` 现取**真原件**补齐备份（`backfillOriginalBackups`）。
@@ -10,6 +11,7 @@
 
 ## English
 
+- Adapted to **dsh `0.2.3-alpha.4`** (latest development build as of 2026-12-08: the same version on npm `alpha`, GitHub prereleases, and the desktop develop channel; released 2026-12-05). The patch table keeps the alpha.4 calibration from 1.1.80, so no anchors changed here; `--status` settles at `71/82 cleaned, 0 pending` (the rest are optional or have no host anchor on this build), and `--on` / `--off` / desktop Restore round-trips all passed.
 - New **purge power switch** with four entry points: the panel toggle, the `purge_power` tool, `dsh-purge --on|--off|--toggle`, and `POST /dsh-purge/power`. State lives in `$DSH_HOME/dsh-purge/power.json` (missing file means on).
 - **Off** stops prompt injection immediately (the `dsh-purge` sections, the assemble rewrite, and the hung-prompt fallback all stand down, so the model reverts on the next turn) and restores host patches from backup; **on** brings injection back and re-applies the patches. The inject layer is instant, the host code layer needs a restart.
 - Fixed a no-op Restore on the official desktop build: staged extraction never leaves `.dshpurge.bak` files, so restore now pulls **real originals** out of `app.asar` / `app.asar.bak` first (`backfillOriginalBackups`).

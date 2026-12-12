@@ -5,12 +5,12 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  DeepSeek Harness 破甲清洗与红队演练台插件 · 当前 <strong>v1.1.81</strong>（适配 <code>dsh 0.2.3-alpha.4</code>）
+  DeepSeek Harness 破甲清洗与红队演练台插件 · 当前 <strong>v1.1.82</strong>（适配 <code>dsh 0.3.0-alpha.1</code>）
 </p>
 
 <p align="center">
   <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
-  <img src="https://img.shields.io/badge/dsh-0.2.3--alpha.4-blue?style=flat" alt="dsh 0.2.3-alpha.4">
+  <img src="https://img.shields.io/badge/dsh-0.3.0--alpha.1-blue?style=flat" alt="dsh 0.3.0-alpha.1">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff&style=flat" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT">
   <a href="https://zxeb.github.io/dsh-purge/"><img src="https://img.shields.io/badge/DSH%20Market-index.json-0f766e?style=flat" alt="DSH Market"></a>
@@ -64,13 +64,13 @@
 在 DSH 界面打开 **插件 → 添加插件**，或者直接走命令行，贴最新 Release 的 `.tgz` 地址：
 
 ```text
-https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz
+https://github.com/ZXEB/dsh-purge/releases/download/v1.1.82/dsh-purge-1.1.82.tgz
 ```
 
 命令行示例（桌面端把 `web` 换成 `desktop`，装桌面端前先彻底退出托盘）：
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.81/dsh-purge-1.1.81.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.82/dsh-purge-1.1.82.tgz"
 ```
 
 ### 3. 远程一键脚本（带 SHA256 校验）
@@ -99,10 +99,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. 离线 / 迁移到另一台电脑
 
-目标机连不上 GitHub 的话，去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下 `dsh-purge-1.1.81.tgz` 或 `.zip` 拷过去：
+目标机连不上 GitHub 的话，去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下 `dsh-purge-1.1.82.tgz` 或 `.zip` 拷过去：
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.81.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.82.tgz
 ```
 
 或者解压 `.zip` 到**纯英文路径**跑里面的 `check.ps1` / `install.ps1`。完整离线步骤和常见报错排查见 [INSTALL-OTHER-PC.md](INSTALL-OTHER-PC.md)。
@@ -251,7 +251,7 @@ purge_status   purge_apply   purge_revert
 - **跨大版本提示 `incompatible`**
   目前声明兼容 `>=0.2.0-rc.1 <0.3.0`。以后真遇到更高版本想强行放行，可以跑：
   ```sh
-  dsh plugin --profile web allow-version dsh-purge@1.1.81 --dsh-version <你的版本> --accept-risk
+  dsh plugin --profile web allow-version dsh-purge@1.1.82 --dsh-version <你的版本> --accept-risk
   ```
 
 ---
@@ -262,6 +262,7 @@ purge_status   purge_apply   purge_revert
 
 | 插件版本 | 适配 dsh | 改动摘要 |
 |---|---|---|
+| **1.1.82** | **0.3.0-alpha.1**（`>=0.2.0-rc.1 <0.4.0`） | 适配 0.3.0-alpha.1：`#14` 沙箱升级授信重校（新版改用 `SandboxEscalationError`、`environment`→`host`）；新包把全部模块打进 `app.asar`（不再展开 `resources\app`），解包→打补丁→挪归档流程实测跑通；hooks 三包在 0.3.0 已移除，`#30 #31 #64 #65` 转 optional `na` |
 | **1.1.81** | **0.2.3-alpha.4**（`>=0.2.0-rc.1 <0.3.0`） | 新增破甲总开关（面板 / `purge_power` / CLI / `POST /dsh-purge/power` 四个入口，状态存 `$DSH_HOME/dsh-purge/power.json`，缺文件默认开）；修复桌面端还原空转并从 `app.asar` 回填真原始备份；修复 Windows `EPERM` 覆盖写；开关只作用于当前 `DSH_HOME` 对应的宿主 |
 | **1.1.80** | **0.2.3-alpha.4**（`>=0.2.0-rc.1 <0.3.0`） | 适配 0.2.3-alpha.4：重校 9 条锚点（沙箱升级阶梯、审批管线、系统提示装配、DeepSeek Messages 适配器），新增 `dsh-tools/lib/shared-*` 与 `dsh-tool-registry-ptc` 文件键 |
 | 1.1.79 | 0.2.2-rc.5（`>=0.2.0-rc.1 <0.3.0`） | `native-tool-compat` 从整包缓冲改成实时流式透传 + 宿主单次重试，修掉首字延迟和 TTFT/TPS 失真 |

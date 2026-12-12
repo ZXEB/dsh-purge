@@ -1,3 +1,23 @@
+# 1.1.82
+
+## 中文
+
+- 适配 **dsh `0.3.0-alpha.1`**（2026-12-11 发布；npm `alpha`、GitHub 预发布与桌面端 `develop` 频道同源）。这是 0.2.3 → 0.3.0 的跨 minor 升级，`cordis` 拉到 `~4.2.0-alpha.4`、`schemastery` 到 `~3.20.0-alpha.4`。
+- 重校 1 条锚点：`#14 ESCALATION_GRANT_UNCONDITIONAL`。0.3.0 把沙箱升级的两条默认 `throw new Error(...)` 换成带错误码的 `SandboxEscalationError`，并把 `environment` 变量改名 `host`、`reason` 改成三元分支，旧锚点在新版整段失配。补上 0.3.0 变体后恢复可打（`#35 ESCALATION_NEVER_REJECT` 的 0.2.2-rc.3 变体在 0.3.0 上仍然命中，无需改动）。
+- **0.3.0 的桌面安装包换了打包方式**：官方不再展开 `resources\app`，整个应用（含 `@deepseek-ai/*` 392 个包）打进 `app.asar`（243 MB），`app.asar.unpacked` 只剩 6 个原生包。已实测 purge 的「解包 → 打补丁 → 把 asar 挪成 `app.asar.bak` → 重启」流程在新包上照常跑通：解出 21411 个文件，`resources\app` 落地后 Electron 从目录加载（渲染进程 `--app-path` 指向 `resources\app`），桌面形态不变。
+- `dsh-hooks-claude-code` / `dsh-hooks-codex` / `dsh-hook-protocol` 三个包在 0.3.0 已移除，`#30 #31 #64 #65` 因此从 `pending` 变 `na`，按 optional 处理，不计入失败。
+- 兼容区间放宽到 `>=0.2.0-rc.1 <0.4.0`；`dshTarget` = `0.3.0-alpha.1`。
+- 实测结论（真机 0.3.0-alpha.1 桌面安装）：补丁 `applied 71 / na 6 / skipped 4 / missing_file 1`、`0 待清洗`；重复 apply 幂等（`already 71`、零重写、2.3 s）；31 个被打补丁的模块 `node --check` 语法全过；重启后窗口正常、`dsh-purge` 面板可加载。
+
+## English
+
+- Adapted to **dsh `0.3.0-alpha.1`** (released 2026-12-11; npm `alpha`, GitHub prereleases and the desktop `develop` channel ship the same build). This is the 0.2.3 → 0.3.0 minor bump: `cordis` moves to `~4.2.0-alpha.4`, `schemastery` to `~3.20.0-alpha.4`.
+- Recalibrated one anchor: `#14 ESCALATION_GRANT_UNCONDITIONAL`. 0.3.0 replaced the two default `throw new Error(...)` calls in sandbox escalation with `SandboxEscalationError` carrying an error code, renamed `environment` to `host`, and turned `reason` into a conditional, so the old anchors no longer matched. With the 0.3.0 variants added the patch applies again (`#35 ESCALATION_NEVER_REJECT`'s 0.2.2-rc.3 variant still matches unchanged).
+- **The 0.3.0 desktop installer changed its packaging**: the official build no longer ships an unpacked `resources\app`; the whole app (392 `@deepseek-ai/*` packages) is packed into `app.asar` (243 MB) and `app.asar.unpacked` keeps only six native packages. The purge flow (extract → patch → rename the archive to `app.asar.bak` → restart) was verified end to end on the new layout: 21411 files extracted, Electron then loads from the `resources\app` directory (the renderer's `--app-path` points at `resources\app`), desktop form unchanged.
+- `dsh-hooks-claude-code` / `dsh-hooks-codex` / `dsh-hook-protocol` are gone in 0.3.0, so `#30 #31 #64 #65` shift from `pending` to `na`; they are optional and never count as failures.
+- Supported range widened to `>=0.2.0-rc.1 <0.4.0`; `dshTarget` = `0.3.0-alpha.1`.
+- Measured on a real 0.3.0-alpha.1 desktop install: `applied 71 / na 6 / skipped 4 / missing_file 1`, `0 pending`; a second apply is idempotent (`already 71`, zero rewrites, 2.3 s); all 31 patched modules pass `node --check`; after restart the window comes up normally and the `dsh-purge` panel loads.
+
 # 1.1.81
 
 ## 中文

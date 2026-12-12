@@ -1,3 +1,57 @@
+# 适配记录：1.1.82（dsh 0.3.0-alpha.1）
+
+> 本节是最新一轮（2026-12-12）。0.2.x 的历次记录保留在下方。
+
+## 0.1 基准与环境
+
+| 项 | 值 |
+|---|---|
+| 目标版本 | **`0.3.0-alpha.1`**（2026-12-11 发布；npm `alpha`、GitHub 预发布、桌面 `develop` 频道同源） |
+| 桌面安装包 | `https://download.deepseek.com/dsh-desk/bin/win-x64/develop/deepseek-harness-0.3.0-alpha.1-win-x64.exe`（311,463,944 B，sha512 `ysbcb/YKhEIAkcifA2cTSGMmHhBDOJic6SkzbfX/0hoTdcaac/TJAZn7HesdIRAAZHKQS53vfaAb350D/AZKdg==`） |
+| 依赖位移 | `@deepseek-ai/cordis` `4.0.4` → `~4.2.0-alpha.4`；`@deepseek-ai/schemastery` → `~3.20.0-alpha.4`；元包依赖表 99 项重排 |
+| 对照基线 | `_fixture/aiBase-0234`（0.2.3-alpha.4） |
+| 新基线 | `_fixture/aiBase-0301`（0.3.0-alpha.1；由 `resources/app.asar` 解出，392 包） |
+| 判定方式 | 同一张补丁表对两份基线跑 `patchStatus()` 后逐条 diff |
+
+## 0.2 打包方式变了（本版最容易踩的坑）
+
+0.3.0-alpha.1 起官方**不再展开** `resources\app`：
+
+- `resources\app.asar` 243,471,335 B，内含应用本体 + `dsh/node_modules/@deepseek-ai/*`（392 个包）
+- `resources\app.asar.unpacked` 只剩 6 个原生包（`dsh-app-cast` / `dsh-cua-animations` / `dsh-cua-windows` / `dsh-session-log-export` / `libreoffice-kit` / `libreoffice-kit-win32-x64`）
+- 安装目录总体积反而从 1.6 GB 降到 864 MB
+
+purge 的处理链路不需要改：`openSealedDesktopHost` 解包 → `commitExtractedDir` 落到 `resources\app` → 打补丁 → `renameAsarAside` 挪成 `app.asar.bak` → 重启后 Electron 从目录加载（渲染进程 `--app-path` 指向 `resources\app`）。真机实测解出 21,411 个文件，耗时 52.9 s。
+
+## 0.3 回归与处置（0.2.3-alpha.4 → 0.3.0-alpha.1）
+
+| # | 名称 | 上游改动 | 处理方式 |
+|---|---|---|---|
+| 14 | `ESCALATION_GRANT_UNCONDITIONAL` | 两条默认 `throw new Error(...)` 换成带错误码的 `SandboxEscalationError`；`environment` 变量改名 `host`；`reason` 变三元分支、`displayReason` 多带 `host` | 追加 0.3.0 两个变体：throw 段整段替换为 `if (approval.approver === void 0 \|\| approval.agent === void 0) return mode;`，request 段按 `host` 形态改写成「无审批路由则 `allowed-once`」 |
+| 30/31/64/65 | `HOOKS_*` | `dsh-hooks-claude-code` / `dsh-hooks-codex` / `dsh-hook-protocol` 三个包在 0.3.0 已移除 | 不改锚点：三条均为 `optional`，目标文件不存在时走 `na`，不计失败 |
+| 35 | `ESCALATION_NEVER_REJECT` | switch 形态与 0.2.2-rc.3 完全一致 | 无需改动，`pending` 命中 |
+
+结论：跨 minor 只此 1 条真回归；其余 56 条锚点原样命中。
+
+## 0.4 验证
+
+| 项 | 结果 |
+|---|---|
+| 干净基线 `patchStatus` | `pending 57 / applied 6 / na 14 / missing_file 1 / skipped 4` |
+| 干净基线整表 `applyPatches` | 62 写盘 + 9 已就位 + 7 无文件 + 4 跳过，**0 条 `pattern_not_found`**，全部 settled |
+| 真机桌面安装（C 盘 0.3.0-alpha.1） | 解包 21,411 文件 → 62 写盘 / 9 已就位 / **0 硬失败** |
+| 打完后宿主 `patchStatus`（desktop 面） | `applied 71 / na 6 / skipped 4 / missing_file 1`，**0 待清洗** |
+| 幂等复跑 | `already 71`、零重写、2.3 s |
+| 语法校验 | 31 个被打补丁的 JS 模块 `node --check` 全部通过 |
+| 运行态 | 重启后窗口正常，`resources\app` 加载，`dsh-purge` 面板可开 |
+
+## 0.5 已知遗留
+
+- 插件目录名仍叫 `dsh-purge-1.1.81`（profile 的 `file:` 依赖与 junction 都指向该路径），内容是 1.1.82。要正名需改 profile 依赖并重跑一次插件安装。
+- `dsh-user-approval` / `dsh-sandbox*` / `dsh-system-prompt` / `dsh-settings` 等在 0.3.0 **元包 deps 里不再直接列出**（装配改成 preset 驱动），但包本身仍按 `0.3.0-alpha.1` 发布，补丁目标路径不变。
+
+---
+
 # 适配记录：1.1.71 → 1.1.81（dsh 0.2.3-alpha.4）
 
 本文件记录适配**改了什么、为什么改、怎么验证的**。覆盖补丁锚点、运行期接口与扩展预设组合。

@@ -1,6 +1,55 @@
+# 适配记录：1.1.84（Issue #15：DSH NEXT 2.0.24-next + 面板字体/卡顿）
+
+> 对应 GitHub Issue #15（qeqeq1，2026-12-16）。1.1.83 的 0.3.0-rc.4 记录保留在下方。
+
+## 问题
+
+- 宿主：**DSH NEXT**（`dsh-desktop-next 2.0.24-next`，Windows x64，Electron 44.7 / Node 24.21），可执行文件 `DSH NEXT.exe`，宿主进程以 `ELECTRON_RUN_AS_NODE=1` 启动：
+  `DSH NEXT.exe --expose-internals … "resources\app.asar\lib\host.js" "resources\app.asar" <profile> …`，应用仍封在 `resources/app.asar`。
+- 现象 1：`purge_status` 显示 `宿主 / surface: web`、`✗ 插件根 / plugin root: 插件根未找到 / set DSH_BASE`，点「应用」直接报同样错误。
+- 现象 2：面板中文字体混用（`Yu Gothic UI` 先命中日文字形、标题落宋体/衬线）、6 处按钮/页签字体简写无效、打开/滚动卡顿（多层 `backdrop-filter: blur`）。
+
+## 根因
+
+1. `lib/surface.js`
+   - `isDesktopSurface()` 的 exe 名单不含 `DSH NEXT.exe`；
+   - `resourcesLookLikeDesktopInstall()` 用 `fs.statSync(app.asar).isFile()` 判断，但 Electron（含 `ELECTRON_RUN_AS_NODE`）把 `app.asar` 呈现为**目录**，`isFile()` 为 `false`；
+   - 两者叠加 → surface 判成 `web` → `sealedAsarHandoff()` 返回 `null` → 插件根定位失败。
+2. `lib/desktop.js`
+   - `OFFICIAL_HARNESS_BASES` / `isDesktopExecutable()` / `isOfficialHarnessExecutable()` 不认 `DSH NEXT.exe`；
+   - `exeCandidatesBeside()` 没有 `DSH NEXT.exe`；`APP_SCRIPT_RE` 不认 `resources/app.asar/lib/host.js`；默认安装目录 / 运行进程发现也不含 `DSH NEXT`；
+   - `officialRestartScript()` 的 WMI 查询写死 `WHERE Name = 'DeepSeek Harness.exe'`，按新 exe 名找不到进程，重启杀不掉旧实例。
+3. 面板 UI（`client.js` + `lib/redteam/client.js`）
+   - `--dshp-sans` 以 `"Yu Gothic UI"` 开头、`--dshp-display` 用 `"Songti SC"`/衬线回退；`.dshp-dock` 带 `-webkit-font-smoothing: antialiased`；
+   - `font:13px/1 inherit` 等 6 处简写把 `inherit` 与字号混写，整条声明无效；
+   - 根/卡片/弹窗/演练台带多层 `backdrop-filter: blur(12–26px)`，嵌套逐帧合成导致卡顿。
+
+## 处理
+
+| 文件 | 改动 |
+|---|---|
+| `lib/surface.js` | exe 名与路径判定补 `dsh[\s._-]*next`（`DSH NEXT.exe` / `dsh-next`）；`pathLooksDesktop()` 补 `resources/app(.asar)/lib/host.js`；`resourcesLookLikeDesktopInstall()` 改为只判断 `resources/app.asar` 是否存在（文件或 asar 虚拟目录） |
+| `lib/desktop.js` | `OFFICIAL_HARNESS_BASES` 加 `dsh next(.exe)` / `dsh-next(.exe)`；新增 `isDshNextName()` 并接入 `isDesktopExecutable()` / `isOfficialHarnessExecutable()` / `looksLikeDesktopName()` / `looksLikeDesktopNameTail()`；`exeCandidatesBeside()` 加 `DSH NEXT.exe` 等；`APP_SCRIPT_RE` 加 `resources/app(.asar)/lib/host.js`；`commonDesktopInstallDirs()` 加 `…\DSH NEXT`；`PROCESS_EXE_SCRIPT` 正则加 `DSH NEXT.exe`；`ASAR_SWAP_PS1` 的 `$names` 按 `$ExePath` 动态生成；`officialRestartScript()` 导出并使用 `wmiImage = basename(exe)` 生成 WMI `Name = '" + nm + "'` |
+| `lib/restart-desktop.js` | `listDesktopPids()` 的 Windows 镜像名列表按 `info.execPath` 的 basename 动态生成（含 `DSH NEXT.exe`） |
+| `lib/official-update.js` | `harnessExeName()` 接受 `dsh next` 族名（升级标记/旧解包目录清理同样生效） |
+| `client.js` | 面板字体栈改为 `var(--dsw-font-family, -apple-system, "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif)`、等宽 `var(--ds-font-family-code, "Cascadia Mono", Consolas, …)`；移除 `-webkit-font-smoothing: antialiased`；6 处非法 `font: … inherit` 拆写；去掉全部 `backdrop-filter: blur(...)`（保留嵌入模式 `none` 复位），底色不透明度提到 94%–96% |
+| `lib/redteam/client.js` | `.rt-dock` 去掉 20px 模糊、底色 52%→95%；`.rt-card` 去掉 12px 模糊、底色 48%→94%；重新 `node scripts/build-client.mjs` 嵌入 `client.js` |
+| `test/dsh-next-compat.test.js` | 新增 4 条单测（surface 判定含 asar 目录与 `ELECTRON_RUN_AS_NODE` argv 入口；exe/目录识别与 `findDesktopAppExecutable`；默认安装目录；重启脚本 WMI 进程名与 pids 片段可解析） |
+
+## 验证
+
+| 项 | 结果 |
+|---|---|
+| `node --test test/` | 16 条全过（原 12 条 + 新 4 条） |
+| `node --check` | `client.js`、`lib/redteam/client.js`、`lib/surface.js`、`lib/desktop.js` 全过 |
+| 残留扫描 | `client.js` / `lib/redteam/client.js` 中 `blur(`、`Yu Gothic UI`、`Songti SC`、`-webkit-font-smoothing`、非法 `font: … inherit` 均为 0；仅剩嵌入模式 `backdrop-filter: none` 复位 |
+| 未做 | 未在真实 DSH NEXT 2.0.24-next 安装上跑真机 Apply（本机只有 DeepSeek Harness `0.3.0-rc.4` 与 `0.2.0-rc.2`），DSH NEXT 路径按 Issue 提供的 exe / 目录 / argv 形态做单测模拟 |
+
+---
+
 # 适配记录：1.1.83（dsh 0.3.0-rc.4）
 
-> 本节是最新一轮（2026-12-19）。1.1.82 的 alpha.1 记录保留在下方。
+> 1.1.82 的 alpha.1 记录保留在下方。
 
 ## 0.0 结论先看
 

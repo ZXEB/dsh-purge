@@ -14,7 +14,7 @@
     powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 
     # Install into web profile or pin a version
-    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Profile web -Version 1.1.83
+    powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1 -Profile web -Version 1.1.84
 #>
 [CmdletBinding()]
 param(

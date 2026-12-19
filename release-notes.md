@@ -1,3 +1,31 @@
+# 1.1.84
+
+## 中文
+
+- **修复 Issue #15：DSH NEXT（`dsh-desktop-next 2.0.24-next`）兼容**
+  - `lib/surface.js`：`isDesktopSurface()` 认识 `DSH NEXT.exe` / `dsh-next` 系列可执行名与安装目录；`pathLooksDesktop()` 认识 `resources/app.asar/lib/host.js`（`ELECTRON_RUN_AS_NODE` 启动的宿主入口）；`resourcesLookLikeDesktopInstall()` 改为只判断 `resources/app.asar` 是否存在 —— Electron 会把 asar 呈现为目录，原来的 `statSync().isFile()` 恒为 `false`，导致 surface 误判成 `web`、`sealedAsarHandoff()` 返回 `null`、状态显示「插件根未找到」。
+  - `lib/desktop.js`：`OFFICIAL_HARNESS_BASES` / `isDesktopExecutable()` / `isOfficialHarnessExecutable()` 补上 `dsh next` 族名；`exeCandidatesBeside()` 补 `DSH NEXT.exe`；`APP_SCRIPT_RE` 补 `resources/app(.asar)/lib/host.js`；`commonDesktopInstallDirs()` 补 `…\DSH NEXT` 默认目录；`PROCESS_EXE_SCRIPT` 发现进程时补 `DSH NEXT.exe`；`ASAR_SWAP_PS1` 的进程名列表按 `$ExePath` 动态取；`officialRestartScript()` 的 WMI 查询不再写死 `DeepSeek Harness.exe`，改为按当前 exe 文件名生成。
+  - `lib/restart-desktop.js` / `lib/official-update.js`：Windows 进程列表与升级标记同样按当前 exe 文件名 / `dsh next` 族名处理。
+- **修复 Issue #15：面板字体异常与打开卡顿**
+  - `client.js` 面板字体栈改为跟随宿主：`var(--dsw-font-family, …)` / `var(--ds-font-family-code, …)`，中文优先 `Microsoft YaHei UI` / `PingFang SC`，去掉 `Yu Gothic UI` 与 `Songti SC` 混排，移除 `-webkit-font-smoothing: antialiased`。
+  - 6 处非法 `font: … inherit` 简写（`.dshp-launch` / `.dshp-dock-tab` / `.dshp-icon-btn` / `.dshp-hbtn` / `.dshp-hero-chip-btn` / `.dshp-tab-btn`）拆成 `font-family: inherit` + `font-size` / `font-weight` / `line-height`。
+  - 移除面板根 / 卡片 / 认证弹窗 / 主题 dock / 演练台 `.rt-dock` / `.rt-card` 的全部 `backdrop-filter` 模糊（保留嵌入模式 `backdrop-filter: none` 复位），底色不透明度从 48%–74% 提到 94%–96%。
+- 新增 `test/dsh-next-compat.test.js`（4 条）：DSH NEXT surface 判定（含 Electron 下 asar 为目录、`ELECTRON_RUN_AS_NODE` argv 入口）、exe/目录识别、默认安装目录、重启脚本 WMI 进程名；全套单测 16 条全过。
+- 版本、安装直链与文档版本号同步到 `1.1.84`。
+
+## English
+
+- **Fixes issue #15: DSH NEXT (`dsh-desktop-next 2.0.24-next`) compatibility**
+  - `lib/surface.js`: `isDesktopSurface()` now recognises the `DSH NEXT.exe` / `dsh-next` executable names and install folders; `pathLooksDesktop()` recognises `resources/app.asar/lib/host.js` (the `ELECTRON_RUN_AS_NODE` host entry); `resourcesLookLikeDesktopInstall()` only checks that `resources/app.asar` exists — Electron presents an asar as a directory, so `statSync().isFile()` was always `false`, the surface fell back to `web`, `sealedAsarHandoff()` returned `null` and the panel reported "plugin root not found".
+  - `lib/desktop.js`: `OFFICIAL_HARNESS_BASES` / `isDesktopExecutable()` / `isOfficialHarnessExecutable()` accept the `dsh next` family; `exeCandidatesBeside()` adds `DSH NEXT.exe`; `APP_SCRIPT_RE` adds `resources/app(.asar)/lib/host.js`; `commonDesktopInstallDirs()` adds the default `…\DSH NEXT` folders; `PROCESS_EXE_SCRIPT` includes `DSH NEXT.exe`; `ASAR_SWAP_PS1` derives the process-name list from `$ExePath`; `officialRestartScript()` no longer hard-codes `DeepSeek Harness.exe` in its WMI query and derives the image name from the current exe.
+  - `lib/restart-desktop.js` / `lib/official-update.js`: Windows process enumeration and the upgrade marker follow the current exe name / `dsh next` family too.
+- **Fixes issue #15: panel fonts and sluggish opening**
+  - The panel font stack now follows the host: `var(--dsw-font-family, …)` / `var(--ds-font-family-code, …)`, preferring `Microsoft YaHei UI` / `PingFang SC` for CJK; drops `Yu Gothic UI` / `Songti SC` mixing and `-webkit-font-smoothing: antialiased`.
+  - Six invalid `font: … inherit` shorthands (`.dshp-launch`, `.dshp-dock-tab`, `.dshp-icon-btn`, `.dshp-hbtn`, `.dshp-hero-chip-btn`, `.dshp-tab-btn`) are split into `font-family: inherit` plus `font-size` / `font-weight` / `line-height`.
+  - Removed every nested `backdrop-filter` blur (dock root, cards, auth modal, themed dock, `.rt-dock`, `.rt-card`; the embedded `backdrop-filter: none` reset stays) and raised the base opacity from 48%–74% to 94%–96%.
+- Adds `test/dsh-next-compat.test.js` (4 tests): DSH NEXT surface detection (including Electron's directory-view asar and the `ELECTRON_RUN_AS_NODE` argv entry), exe/folder recognition, default install folders and the restart-script WMI image name; the full suite's 16 tests pass.
+- Version, install links and doc version strings bumped to `1.1.84`.
+
 # 1.1.83
 
 ## 中文

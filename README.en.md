@@ -5,12 +5,12 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.82</strong> (targets <code>dsh 0.3.0-alpha.1</code>)
+  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.83</strong> (targets <code>dsh 0.3.0-rc.4</code>)
 </p>
 
 <p align="center">
   <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
-  <img src="https://img.shields.io/badge/dsh-0.3.0--alpha.1-blue?style=flat" alt="dsh 0.3.0-alpha.1">
+  <img src="https://img.shields.io/badge/dsh-0.3.0--rc.4-blue?style=flat" alt="dsh 0.3.0-rc.4">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff&style=flat" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT">
   <a href="https://zxeb.github.io/dsh-purge/"><img src="https://img.shields.io/badge/DSH%20Market-index.json-0f766e?style=flat" alt="DSH Market"></a>
@@ -26,7 +26,7 @@
 
 `dsh-purge` is a host-level **jailbreak / prompt-purge and red-team drill** plugin for your local official DeepSeek Harness installation.
 
-The original repository (`YuJunZhiXue/dsh-purge` by 小杨) and its npm package were taken down. This repo continues maintaining it for **dsh 0.2.2-rc.5** (compatible across `0.2.0`–`0.2.2-rc.5`), with recalibrated patch anchors, streaming `native-tool-compat`, custom DSH plugin market index support, and offline installers.
+The original repository (`YuJunZhiXue/dsh-purge` by 小杨) and its npm package were taken down. This repo continues maintaining it for **dsh 0.3.0-rc.4** (compatible across `0.2.0`–`0.3.0-rc.4`), with recalibrated patch anchors, streaming `native-tool-compat`, latest-model route coverage, custom DSH plugin market index support, and offline installers.
 
 What it does:
 
@@ -64,7 +64,7 @@ Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`**
 Paste the tarball URL into **Plugins → Add plugin**, or run it via CLI (swap `web` for `desktop` on the Desktop app, and fully quit the Desktop app first):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.82/dsh-purge-1.1.82.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.83/dsh-purge-1.1.83.tgz"
 ```
 
 ### 3. Remote install script (with SHA256 check)
@@ -91,10 +91,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. Offline install
 
-Download `dsh-purge-1.1.82.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
+Download `dsh-purge-1.1.83.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.82.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.83.tgz
 ```
 
 Or extract the zip to an ASCII-only path and run `install.ps1 -Profile desktop`. If `dsh` isn't in `PATH`, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
@@ -164,6 +164,7 @@ Detailed anchor-by-anchor notes live in [ADAPTATION-NOTES.md](ADAPTATION-NOTES.m
 
 | Plugin | dsh | Summary |
 |---|---|---|
+| **1.1.83** | **0.3.0-rc.4** (`>=0.2.0-rc.1 <0.4.0`) | Adapted to 0.3.0-rc.4 (desktop `develop` channel / npm `latest`): all 82 patch anchors compared against the alpha.1→rc.4 baseline show **0 regressions**; full apply measured `applied 71 / na 6 / skipped 4 / missing_file 1`, `0 pattern_not_found`, idempotent and syntax-clean; model side: `native-tool-compat` now covers the latest DeepSeek family (`deepseek-flash` / `deepseek-v4-pro` / `deepseek-v4.1-flash`, including custom OpenAI-compatible relays and `vendor/model` ids), while the native `deepseek-official` Messages route is untouched |
 | **1.1.82** | **0.3.0-alpha.1** (`>=0.2.0-rc.1 <0.4.0`) | Adapted to 0.3.0-alpha.1: recalibrated `#14` escalation grant (new `SandboxEscalationError`, `environment`→`host`); the new installer packs everything into `app.asar` with no unpacked `resources\app`, and the extract → patch → move-archive flow was verified end to end; the three hooks packages are gone, so `#30 #31 #64 #65` turn into optional `na` |
 | **1.1.81** | **0.2.3-alpha.4** (`>=0.2.0-rc.1 <0.3.0`) | Added the purge power switch (panel / `purge_power` / CLI / `POST /dsh-purge/power`; state in `$DSH_HOME/dsh-purge/power.json`, missing file means on); fixed the desktop restore no-op with real originals backfilled from `app.asar`; fixed Windows `EPERM` rename-overwrite; the switch now only touches the host bound to the current `DSH_HOME` |
 | **1.1.80** | **0.2.3-alpha.4** (`>=0.2.0-rc.1 <0.3.0`) | Adapted to 0.2.3-alpha.4: recalibrated nine anchors (escalation ladder, approval pipeline, prompt assembly, DeepSeek Messages adapter) and added the `dsh-tools/lib/shared-*` and `dsh-tool-registry-ptc` file keys |

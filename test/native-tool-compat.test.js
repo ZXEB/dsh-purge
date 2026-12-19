@@ -267,6 +267,54 @@ test("standalone createNativeToolGuard fallback still works without hostRetry", 
   assert.equal(chunks.at(-1).reason.kind, "tool-calls");
 });
 
+test("latest DeepSeek models are guarded on opencode-go, custom relays and vendor-prefixed ids", async () => {
+  for (const route of [
+    { provider: "opencode-go", model: "deepseek-v4-pro" },
+    { provider: "opencode-go", model: "deepseek-v4.1-flash-1017" },
+    { provider: "ocgoawa", model: "deepseek-v4.1-flash" },
+    { provider: "openrouter", model: "deepseek/deepseek-v4.1-flash" },
+    { provider: "deepseek", model: "deepseek-flash" },
+  ]) {
+    const host = createSimulatedHost([makeTextChunks([DSML_LEAK]), makeNativeToolChunks()]);
+    try {
+      const { attempts, requests } = await host.runStep({ ...BASE, ...route });
+      assert.equal(requests.length, 2, `${route.provider}/${route.model} retries once`);
+      assert.equal(attempts[1].at(-1).reason.kind, "tool-calls");
+    } finally {
+      host.dispose();
+    }
+  }
+});
+
+test("official deepseek-official route and non-DeepSeek models are left untouched", async () => {
+  for (const route of [
+    { provider: "deepseek-official", model: "deepseek-flash" },
+    { provider: "deepseek-official", model: "deepseek-v4-pro" },
+    { provider: "opencode-go", model: "gpt-6-luna" },
+    { provider: "proapi", model: "gpt-6.1-sol" },
+  ]) {
+    const host = createSimulatedHost([makeTextChunks([DSML_LEAK]), makeNativeToolChunks()]);
+    try {
+      const { attempts, requests } = await host.runStep({ ...BASE, ...route });
+      assert.equal(requests.length, 1, `${route.provider}/${route.model} passes through`);
+      assert.equal(attempts[0].at(-1).reason.kind, "stop");
+    } finally {
+      host.dispose();
+    }
+  }
+});
+
+test("DeepSeek route without offered tools is left untouched", async () => {
+  const host = createSimulatedHost([makeTextChunks([DSML_LEAK]), makeNativeToolChunks()]);
+  try {
+    const { attempts, requests } = await host.runStep({ ...BASE, provider: "opencode-go", model: "deepseek-v4-pro", tools: [] });
+    assert.equal(requests.length, 1);
+    assert.equal(attempts[0].at(-1).reason.kind, "stop");
+  } finally {
+    host.dispose();
+  }
+});
+
 test("sanitizeReplay drops leaked text and old-turn reasoning without mutating input", () => {
   const leaked = Object.freeze({
     role: "assistant",

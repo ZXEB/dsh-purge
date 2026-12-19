@@ -1,6 +1,117 @@
+# 适配记录：1.1.83（dsh 0.3.0-rc.4）
+
+> 本节是最新一轮（2026-12-19）。1.1.82 的 alpha.1 记录保留在下方。
+
+## 0.0 结论先看
+
+| 项 | 结果 |
+|---|---|
+| 目标版本 | **`0.3.0-rc.4`**（2026-12-17 发布；桌面 `develop` 频道 `develop.yml` 与 npm `latest`/`next` 同版本） |
+| 桌面安装包 | `https://download.deepseek.com/dsh-desk/bin/win-x64/develop/deepseek-harness-0.3.0-rc.4-win-x64.exe`（312,770,552 B，sha512 `AYLh6jISFc+/y5DwdfcSds8VV/2vd6mUOAnhzzVlV2p9Yf1XrPIPwnSiuXnSsKFO53K2+9pFQ/DJ6QPoQMq3bg==`） |
+| 新基线 | `_fixture/aiBase-030rc4`（由 rc.4 安装包 `resources/app.asar` 解出：21,454 个文件 / 392 个 `@deepseek-ai` 包） |
+| 对照基线 | `_fixture/aiBase-0301`（0.3.0-alpha.1） |
+| 补丁锚点回归 | 82 条逐条 `patchStatus` diff：**0 条 pending→skipped，无需新增/改写锚点** |
+| 桌面面整表应用 | `applied 62 / already 9 / missing 7 / skipped 4`，**0 条 `pattern_not_found`**；打完后 `applied 71 / na 6 / skipped 4 / missing_file 1`，`0 待清洗` |
+| 幂等 | apply 1 次 vs apply 3 次，逐字节 **0 差异** |
+| 语法 | 37 个被改写的 JS 模块 `node --check` **0 失败** |
+| 最新模型 | `native-tool-compat` 扩到所有非 `deepseek-official` 路由上的 DeepSeek V4 家族（见第 4 节） |
+
+## 0.1 上游真实变化（alpha.1 → rc.4）
+
+两次基线逐文件比对：1,118 个文件变化、107 个新增、22 个删除，其中真正变动的 `.js` 只有 59 个（多数是客户端 bundle 的版本重建）。与插件相关的关键变化：
+
+| 变化 | 影响 | 处理 |
+|---|---|---|
+| `dsh-llm-deepseek`：只改模型列表缓存（`if (!changed) return;`），模型目录仍是 `deepseek-flash`（DeepSeek-V4.1-Flash）+ `deepseek-v4-pro`（DeepSeek-V4-Pro），默认 provider `deepseek-official` | `#55` / `#69` / `#72` 锚点原样命中 | 不改锚点 |
+| `dsh-agent-loop`：`Config` 的 `agents` 改为「deprecated and ignored」；请求构建改到 `buildRequest(config, preparedCall, tools, …)` | `#55` / `#67` / `#68` / `#74` 仍命中；`#87` / `#88` 维持常态 skipped（可选） | 不改锚点 |
+| `dsh-tool-registry-native`：新增 `Config { allow?: string[] }`，`chat` 预设用 `allow: [web_search, web_fetch]` 收窄工具 | `#80 MINIMAL_OFFICIAL_TOOLSET` 仍为常态 skipped | 不改 |
+| `dsh-cua` 默认开启（rc.2）、`dsh-cua-bundle` 退役（rc.1） | 桌面 default 组合多出 `cua` / `cua_run_code` 工具 | 与本插件补丁面无关 |
+| `dsh-cordis-host-runner` API 目录：移除 `rewind` 服务，新增 `appCastOverlays` / 问题超时观察等 | 插件 `rewind` 系列补丁落在 `session` / 客户端 bundle 上，仍命中并 applied | 不改 |
+| `dsh-app-boot` 重写、`dsh-host-webserver` 增依赖 | 不在补丁面 | — |
+
+## 0.2 桌面面验证怎么做的
+
+1. `7z x deepseek-harness-0.3.0-rc.4-win-x64.exe` → 取 `$PLUGINSDIR/app-64.7z` → 解出 `resources/app.asar`（244,857,702 B）。
+2. 用 `lib/extract-asar.js` 解包到 `D:\dsh-upgrade-backups\0.3.0-rc.4\asar-extract`，摊平 `@deepseek-ai` 成 `_fixture/aiBase-030rc4`。
+3. 仿官方安装布局建 `desktop-sim\{DeepSeek Harness.exe, resources\app}`，`DSH_SURFACE=desktop` + `DSH_DESKTOP_INSTALL` 指向它，再对 `resources\app\dsh\node_modules\@deepseek-ai` 跑 `patchStatus` / `applyPatches`（这样 `pathZone()` 才会把目标判成 `desktop-install`，桌面专属的 `desktop-shell` 补丁才不会被 `filterTargetFiles()` 过滤掉）。
+4. 结果见 0.0 表；`#45`（桌面升级接管）与 `#83`（宿主退出不报错）在 rc.4 上仍是 `pending → applied`，`#46` / `#84` 在应用后收敛为 `already`，`#82` 与 `#80` / `#87` / `#88` 维持可选 skipped。
+
+## 0.3 最新模型适配（`lib/native-tool-compat.js`）
+
+0.3.0-rc.4 实际在售的模型路由：
+
+- 官方 `deepseek-official`：`deepseek-flash`（DeepSeek-V4.1-Flash，`systemPromptUpdate: "in-history"`、`toolUpdate: "addition-only"`）、`deepseek-v4-pro`（DeepSeek-V4-Pro，纯文本）。
+- `opencode-go`：除 `deepseek-v4.1-flash` 外新增了 `deepseek-v4-pro`，以及 `gpt-6-luna` / `grok-4.7` / `kimi-k3.1-pro` / `glm-5.4` / `qwen4-max` / `minimax-m4` 等（`openai-responses` / `anthropic-messages` / `google-generative-ai` / `typesafe-system-one` 多协议）。
+- 用户自建 OpenAI 兼容网关（如 `ocgoawa`、`proapi`）同样可能挂 DeepSeek V4 模型。
+
+原实现只认 `provider === "opencode-go"` 且模型名匹配 `deepseek-v4.1-flash`，因此在 rc.4 的新模型与自建网关上都失效。改法：
+
+```js
+// 匹配 deepseek-flash / deepseek-v4-pro / deepseek-v4.1-flash 及日期/实验后缀、vendor/model 写法
+const DSML_LEAK_MODEL =
+  /^(?:[A-Za-z0-9._-]+\/)?deepseek-(?:flash|v\d+(?:\.\d+){0,2}(?:-(?:flash|pro))?)(?:$|[-:_])/i;
+
+function eligible(options) {
+  if (!options || options.purpose) return false;
+  // 官方 Messages 适配器有原生工具通道，不接管
+  if (options.provider === "deepseek-official") return false;
+  if (!DSML_LEAK_MODEL.test(options.model || "")) return false;
+  return options.tools?.some((tool) => !tool.deferLoading) === true;
+}
+```
+
+行为不变：**不解析正文、不把文本改写成调用**；只在检测到 DSML 正文泄漏时丢弃泄漏增量，并通过宿主 `agent/request-error` 单次重试、附带 `FORMAT_NOTICE`；第二次仍泄漏则返回终态 `DSH_TOOL_FORMAT`。`deepseek-official` 原生 Messages 路由与非 DeepSeek 模型（`gpt-6-luna` / `gpt-6.1-sol` 等）不再进入守卫，重放历史不被裁剪。
+
+新增单测（`test/native-tool-compat.test.js`，共 11 条全过）：
+
+- 最新 DeepSeek 模型在 `opencode-go` / 自定义网关 / `deepseek` provider / `vendor/model` 写法下都触发单次重试并成功。
+- `deepseek-official` 的 `deepseek-flash` / `deepseek-v4-pro` 与非 DeepSeek 模型（`opencode-go/gpt-6-luna`、`proapi/gpt-6.1-sol`）原样透传。
+- 未向模型提供工具时，DeepSeek 路由原样透传。
+
+## 0.4 真机桌面验证（2026-12-19）
+
+目标：另一份官方桌面 DSH（`C:\Users\XOS\AppData\Local\Programs\DeepSeek Harness`，原 0.3.0-rc.2，`DSH_HOME=C:\Users\XOS\.dsh`，profile `desktop`）。
+
+| 步骤 | 结果 |
+|---|---|
+| 静默安装官方 rc.4 包 | 退出码 0；`resources/app.asar` 244,857,702 B；asar 内 `@deepseek-ai/dsh-desktop` 0.3.0-rc.4（build `63fc956a`） |
+| 装插件 1.1.83 | 拷贝到 `D:\dsh-plugins\dsh-purge-1.1.83`；profile 依赖改为 `file:D:/dsh-plugins/dsh-purge-1.1.83`；`dsh.profile.bundles` 追加 `dsh-purge`；`node_modules\dsh-purge` junction 切到 1.1.83 |
+| 首次 Apply（`reapplyInstalled`，密封包） | 57.3 s 内解包 → 打补丁 → `resources\app` 落地 → `app.asar` 改名 `app.asar.bak`；`ok:true`、`failed:0`、`applied:60` |
+| 补两个前端 bundle 补丁（#56/#77，等价面板「应用」） | 2 条均 applied；`dsh-client-ui-conversation/lib/client.js` 通过 `node --check` |
+| 最终状态 | **applied 71 / pending 0**；可选 skipped 4（#80 #82 #87 #88）、na 6、`missing_file` 1（#71 依赖第三方 `@linxin666/dsh-liangshen`） |
+| 启动实测 | 窗口正常、会话渲染正常，会话头出现 **dsh-purge** 标签；`~/.dsh/redteam/preset-declare.json` 与 `redteam/skills/*`、`dsh-purge/last-cwd.txt` 在启动时被插件重新写入；host 从 `...\resources\app\dsh\node_modules\@deepseek-ai\dsh-desktop-host\lib\index.js` 启动 |
+
+> 注意：脚本以 Node 直接跑 Apply 时，`findDesktopAppExecutable({ discover: true })` 会优先返回「正在运行的官方 exe」。同机开着另一份 DSH 时，要把 `process.argv[1]` 指向目标安装的 exe（走 `walkParentsForOfficialExe` 命中），否则会把补丁打到正在运行的那份安装上（本次已发现并恢复）。
+
+## 0.5 复现
+
+```powershell
+# 1) 取最新桌面包与基线
+curl.exe -L -o deepseek-harness-0.3.0-rc.4-win-x64.exe `
+  https://download.deepseek.com/dsh-desk/bin/win-x64/develop/deepseek-harness-0.3.0-rc.4-win-x64.exe
+7z x deepseek-harness-0.3.0-rc.4-win-x64.exe -o$tmp
+7z x "$tmp\`$PLUGINSDIR\app-64.7z" -o$app
+node _adapt-rc4-extract.mjs      # 解 app.asar → _fixture/aiBase-030rc4
+# 2) 锚点 diff + 整表 apply + 幂等 + 语法
+node _adapt-rc4-diff.mjs
+node _adapt-rc4-apply.mjs
+node _adapt-rc4-desktop-apply.mjs
+# 3) 模型侧单测
+node --test test/native-tool-compat.test.js
+```
+
+## 0.6 已知遗留
+
+- 可选补丁 `#80` / `#82` / `#87` / `#88` 在 0.3.0-rc.4 上仍为 `skipped`（与 alpha.1 一致，属于上游布局变化，不改文件、不影响 Apply）。
+- `#71` `LIANGSHEN_IDENTITY_LINE` 依赖第三方 `@linxin666/dsh-liangshen`，干净安装本就 `missing_file`。
+- 真机验证覆盖了插件加载、面板挂载（会话头 `dsh-purge` 标签）与宿主补丁落地；注入层要等下一轮模型请求才体现，本次未发模型消息实测注入正文。
+- 本机另一份旧 0.2.0-rc.2 目录仍未升级（属另一套 DSH_HOME），本次不在范围内。
+
+---
+
 # 适配记录：1.1.82（dsh 0.3.0-alpha.1）
 
-> 本节是最新一轮（2026-12-12）。0.2.x 的历次记录保留在下方。
+> 0.2.x 的历次记录保留在下方。
 
 ## 0.1 基准与环境
 

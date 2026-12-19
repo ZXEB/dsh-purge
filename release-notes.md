@@ -1,3 +1,25 @@
+# 1.1.83
+
+## 中文
+
+- 适配 **dsh `0.3.0-rc.4`**（2026-12-17 发布；桌面 `develop` 频道最新、npm `latest`/`next` 同版本）。`dshTarget` = `0.3.0-rc.4`，兼容区间保持 `>=0.2.0-rc.1 <0.4.0`，`dshReleases` 补齐 `0.3.0-rc.1` ~ `0.3.0-rc.4`。
+- 基线核对：从官方安装包解出 `app.asar`（21,454 个文件 / 392 个 `@deepseek-ai` 包），对 `0.3.0-alpha.1` 与 `0.3.0-rc.4` 两份基线逐条跑 `patchStatus` 并 diff —— 82 条补丁 **0 回归**，无需新增锚点。真差异集中在 `dsh-cua`（rc.1/rc.2 默认开启、cua-bundle 退役）、`dsh-tool-registry-native` 新增 `allow` 配置与 `dsh-app-boot` 重写等，均不落在本插件补丁面上。
+- 桌面面整表实测（rc.4 解包副本 + 模拟官方安装布局）：`applied 62 / already 9 / missing 7 / skipped 4`，**0 条 `pattern_not_found`**；打完后 `applied 71 / na 6 / skipped 4 / missing_file 1`，`0 待清洗`；`#45` 桌面升级接管与 `#83` 宿主退出补丁在 rc.4 上仍命中并落地。
+- 幂等：同一份基线 apply 1 次与 apply 3 次逐字节比对 **0 差异**；被打补丁的 37 个 JS 模块 `node --check` 全部通过。
+- **模型适配**：`native-tool-compat` 的生效范围从「仅 `opencode-go` / `deepseek-v4.1-flash`」扩到「所有非 `deepseek-official` 路由上的 DeepSeek V4 家族模型」——覆盖 `deepseek-flash`（DeepSeek-V4.1-Flash）、`deepseek-v4-pro`（DeepSeek-V4-Pro）、`deepseek-v4.1-flash` 及其日期/实验后缀、`vendor/model` 写法与自定义 OpenAI 兼容网关（如 `ocgoawa` 这类自建 provider）；官方 `deepseek-official` 原生 Messages 路由不接管，非 DeepSeek 模型（`gpt-6-luna`、`gpt-6.1-sol` 等）不受影响。新增 11 条单测覆盖上述分支。
+- **真机安装验证（2026-12-19）**：另一份官方桌面 DSH 从 `0.3.0-rc.2` 静默升级到 `0.3.0-rc.4` 后安装本插件并 Apply —— 密封包解包 57 s → `app.asar` 改名 `app.asar.bak` → `resources\app` 生效；最终 `applied 71 / pending 0`（可选 skipped 4、na 6、第三方 liangshen 缺失 1）；重启后窗口正常、会话头出现 `dsh-purge` 标签，`redteam/` 资产与 `last-cwd.txt` 由插件重新落盘。
+- 版本号、安装直链、兼容表统一更新到 `1.1.83` / `0.3.0-rc.4`。
+
+## English
+
+- Adapted to **dsh `0.3.0-rc.4`** (released 2026-12-17; the latest build on the desktop `develop` channel and npm `latest`/`next`). `dshTarget` = `0.3.0-rc.4`, supported range stays `>=0.2.0-rc.1 <0.4.0`, and `dshReleases` now lists `0.3.0-rc.1`–`0.3.0-rc.4`.
+- Baseline check: unpacked the official installer's `app.asar` (21,454 files / 392 `@deepseek-ai` packages) and diffed `patchStatus` between the `0.3.0-alpha.1` and `0.3.0-rc.4` baselines — all 82 patches show **0 regressions**, so no new anchors were needed. The real upstream changes (`dsh-cua` on by default, `dsh-cua-bundle` retired, `dsh-tool-registry-native` gaining an `allow` config, the `dsh-app-boot` rewrite) do not touch this plugin's patch surface.
+- Full apply on the rc.4 desktop surface (unpacked copy in a simulated official install layout): `applied 62 / already 9 / missing 7 / skipped 4`, **0 `pattern_not_found`**; final state `applied 71 / na 6 / skipped 4 / missing_file 1`, `0 pending`; the desktop update handoff (`#45`) and host-exit (`#83`) patches still match and land on rc.4.
+- Idempotency: applying once vs three times on the same baseline is byte-identical (**0 differences**); all 37 patched JS modules pass `node --check`.
+- **Model adaptation**: `native-tool-compat` eligibility now covers the DeepSeek V4 family on every non-`deepseek-official` route (`deepseek-flash` / DeepSeek-V4.1-Flash, `deepseek-v4-pro` / DeepSeek-V4-Pro, `deepseek-v4.1-flash`, dated/experimental suffixes, `vendor/model` ids and custom OpenAI-compatible relays such as a self-hosted `ocgoawa` provider). The native `deepseek-official` Messages route is excluded, and non-DeepSeek models (`gpt-6-luna`, `gpt-6.1-sol`, …) are untouched. 11 unit tests cover these branches.
+- **Real-machine verification (2026-12-19)**: a second official desktop DSH was silently upgraded from `0.3.0-rc.2` to `0.3.0-rc.4`, then the plugin was installed and applied — sealed asar unpacked in 57 s, `app.asar` renamed to `app.asar.bak`, `resources\app` in use; final state `applied 71 / pending 0` (4 optional skipped, 6 na, 1 third-party liangshen missing); after relaunch the window and session render normally, the `dsh-purge` tab shows up in the session header, and the plugin rewrites `redteam/` assets and `last-cwd.txt` on boot.
+- Version numbers, install links and compatibility tables bumped to `1.1.83` / `0.3.0-rc.4`.
+
 # 1.1.82
 
 ## 中文

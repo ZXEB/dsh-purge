@@ -1,3 +1,25 @@
+# 1.1.85
+
+## 中文
+
+- **修复 Issue #17：点「应用」后自动换包失效（`app.asar` 还在、运行时仍加载 asar、面板却显示已应用）**
+  - `lib/desktop.js` 的 `ASAR_SWAP_PS1`：改名重试循环（60 次）里**每次重试前都先 `Stop-HarnessInstall`** 清掉本安装目录的进程。官方桌面端在 host 被强杀后会崩溃恢复/被手拉，几秒内重新启动并重新握住 `app.asar`，旧脚本只在第 20 / 50 次才补杀，改名一直被新实例挡住；同时记录换包日志 `$DSH_HOME/dsh-purge/asar-swap.log`（开始、每次失败的错误信息、最终是否 renamed、新进程 pid）和结果 `$DSH_HOME/dsh-purge/asar-swap-result.json`（`ok` / `attempts` / `lastError` / `note` / `at`），Node 侧 spawn 失败也写进同一份日志。
+  - `ASAR_RENAME_WHEN_IDLE_PS1`（asar 被占时等退出再改名）同样加日志与结果记录。
+  - 不再在换包未完成时把状态戳成已应用：`reapply.hostCleanEnoughToKeep()` 在 `resources/app.asar` 还在时返回 `false`；`reapplyInstalled()` 与 `POST /dsh-purge/apply` 在「密封换包待完成」时都不写 `applied` 戳（换包成功后下次从 `resources/app` 启动由启动 settle 补戳）。换包失败时 `patches_lost` 与状态行如实反映。
+  - 状态面板 / `purge_status`：`app.asar` 还在且最近一次换包失败时，多显示一行「换包 / swap: 失败：<原因>（尝试 N 次）。完全退出客户端后把 resources\app.asar 改名为 app.asar.bak 再启动；日志见 $DSH_HOME/dsh-purge/asar-swap.log」，`/dsh-purge/status` JSON 增加 `asar_swap` 字段。
+- 新增 `test/asar-swap-compat.test.js`（3 条）：换包脚本重试前必杀进程 + 落盘结果、空闲改名脚本同样记录、结果/日志路径与回读；全套单测 19 条通过。生成的 PS1 用 PowerShell 解析器验证 0 语法错误，并在假安装目录（含 `resources/app.asar`）实跑换包：1 次改名成功、结果 `ok:true`、日志完整。
+- 版本、安装直链与文档版本号同步到 `1.1.85`。
+
+## English
+
+- **Fixes issue #17: auto swap after clicking Apply fails (`app.asar` still present, runtime still loads the asar, panel still says applied)**
+  - `ASAR_SWAP_PS1` in `lib/desktop.js`: inside the rename retry loop (60 attempts) it now runs `Stop-HarnessInstall` **before every retry**. After the host is force-killed the official desktop recovers from the crash or is relaunched manually within seconds and re-locks `app.asar`; the old script only re-killed at attempt 20 / 50, so the rename kept failing. It also writes a swap log `$DSH_HOME/dsh-purge/asar-swap.log` (start, every move error, final renamed state, new pid) and a result `$DSH_HOME/dsh-purge/asar-swap-result.json` (`ok` / `attempts` / `lastError` / `note` / `at`); Node-side spawn failures append to the same log.
+  - `ASAR_RENAME_WHEN_IDLE_PS1` (rename once the app exits) logs and records its result the same way.
+  - No more false "applied" stamp while the swap is unfinished: `reapply.hostCleanEnoughToKeep()` returns `false` while `resources/app.asar` is still present; `reapplyInstalled()` and `POST /dsh-purge/apply` skip the `applied` stamp while a sealed swap is pending (once the swap succeeded and the next start runs from `resources/app`, the startup settle stamps it). A failed swap now surfaces through `patches_lost` and the status lines.
+  - Status panel / `purge_status`: when `app.asar` is still present and the last swap failed, an extra line shows "换包 / swap: 失败：<reason>（尝试 N 次）…" with manual cleanup steps; `/dsh-purge/status` JSON gains an `asar_swap` field.
+- Adds `test/asar-swap-compat.test.js` (3 tests): kill-before-every-retry and result recording in the swap script, logging in the idle script, result/log path and read-back; the full suite's 19 tests pass. The generated PS1 scripts parse with 0 PowerShell errors and a real run against a fake install folder renamed `app.asar` on the first attempt with `ok:true`.
+- Version, install links and doc version strings bumped to `1.1.85`.
+
 # 1.1.84
 
 ## 中文

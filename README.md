@@ -5,7 +5,7 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  DeepSeek Harness 破甲清洗与红队演练台插件 · 当前 <strong>v1.1.84</strong>（适配 <code>dsh 0.3.0-rc.4</code>）
+  DeepSeek Harness 破甲清洗与红队演练台插件 · 当前 <strong>v1.1.85</strong>（适配 <code>dsh 0.3.0-rc.4</code>）
 </p>
 
 <p align="center">
@@ -64,13 +64,13 @@
 在 DSH 界面打开 **插件 → 添加插件**，或者直接走命令行，贴最新 Release 的 `.tgz` 地址：
 
 ```text
-https://github.com/ZXEB/dsh-purge/releases/download/v1.1.84/dsh-purge-1.1.84.tgz
+https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz
 ```
 
 命令行示例（桌面端把 `web` 换成 `desktop`，装桌面端前先彻底退出托盘）：
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.84/dsh-purge-1.1.84.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz"
 ```
 
 ### 3. 远程一键脚本（带 SHA256 校验）
@@ -99,10 +99,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. 离线 / 迁移到另一台电脑
 
-目标机连不上 GitHub 的话，去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下 `dsh-purge-1.1.84.tgz` 或 `.zip` 拷过去：
+目标机连不上 GitHub 的话，去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下 `dsh-purge-1.1.85.tgz` 或 `.zip` 拷过去：
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.84.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.85.tgz
 ```
 
 或者解压 `.zip` 到**纯英文路径**跑里面的 `check.ps1` / `install.ps1`。完整离线步骤和常见报错排查见 [INSTALL-OTHER-PC.md](INSTALL-OTHER-PC.md)。
@@ -251,7 +251,7 @@ purge_status   purge_apply   purge_revert
 - **跨大版本提示 `incompatible`**
   目前声明兼容 `>=0.2.0-rc.1 <0.3.0`。以后真遇到更高版本想强行放行，可以跑：
   ```sh
-  dsh plugin --profile web allow-version dsh-purge@1.1.84 --dsh-version <你的版本> --accept-risk
+  dsh plugin --profile web allow-version dsh-purge@1.1.85 --dsh-version <你的版本> --accept-risk
   ```
 
 ---
@@ -262,6 +262,7 @@ purge_status   purge_apply   purge_revert
 
 | 插件版本 | 适配 dsh | 改动摘要 |
 |---|---|---|
+| **1.1.85** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next**（`>=0.2.0-rc.1 <0.4.0`） | 修复 Issue #17：自动换包脚本 `ASAR_SWAP_PS1` / 空闲改名脚本每次重试前都重杀本安装目录进程（防官方崩溃恢复/手拉在几秒内重启并重新锁住 `app.asar`），60 次重试，落盘日志 `$DSH_HOME/dsh-purge/asar-swap.log` 与结果 `asar-swap-result.json`；`resources/app.asar` 还在时不再把 `applied` 戳成成功（启动 settle / 应用接口 / `reapplyInstalled` 三处），面板状态显示换包失败原因与手动收尾步骤 |
 | **1.1.84** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next**（`>=0.2.0-rc.1 <0.4.0`） | 修复 Issue #15：识别 `DSH NEXT.exe` 桌面宿主（surface / exe 名单 / 候选路径 / Electron 下 `app.asar` 呈目录时的判定 / 重启脚本按当前 exe 名查进程）；面板字体改跟随宿主字体栈、修掉 6 处非法 `font: … inherit` 简写；移除嵌套 `backdrop-filter` 模糊并提高不透明度（打开/滚动不再卡顿） |
 | **1.1.83** | **0.3.0-rc.4**（`>=0.2.0-rc.1 <0.4.0`） | 适配 0.3.0-rc.4（桌面 `develop` 频道 / npm `latest`）：82 条补丁锚点逐条对照 alpha.1→rc.4 基线 **0 回归**，整表实测 `applied 71 / na 6 / skipped 4 / missing_file 1`、`0 pattern_not_found`、幂等且语法全过；模型侧 `native-tool-compat` 扩到最新 DeepSeek 家族（`deepseek-flash` / `deepseek-v4-pro` / `deepseek-v4.1-flash`，含自定义 OpenAI 兼容网关与 `vendor/model` 写法），`deepseek-official` 原生 Messages 路由不受影响 |
 | **1.1.82** | **0.3.0-alpha.1**（`>=0.2.0-rc.1 <0.4.0`） | 适配 0.3.0-alpha.1：`#14` 沙箱升级授信重校（新版改用 `SandboxEscalationError`、`environment`→`host`）；新包把全部模块打进 `app.asar`（不再展开 `resources\app`），解包→打补丁→挪归档流程实测跑通；hooks 三包在 0.3.0 已移除，`#30 #31 #64 #65` 转 optional `na` |

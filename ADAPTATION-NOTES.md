@@ -1,3 +1,39 @@
+# 修复记录：1.1.85（Issue #17：自动换包失效 + 静默戳 applied）
+
+> 对应 GitHub Issue #17（LKhaoshuai，2026-12-19，dsh 0.3.0-rc.4 / Electron 44.11.5 / 自定义安装目录 `D:\deepseekharness`）。
+
+## 现象
+
+- 市场装 v1.1.83 → 点「应用」→ 重启后面板 `62/66 applied, 0 pending`，但也只报 `✗ app.asar: 还在`；进程命令行仍是 `resources\app.asar\…\dsh-desktop-host\lib\index.js`（补丁没生效）；`applied.json` 被写成 `apply:1.1.83`，UI 无失败提示。
+- 手动退出 → `Move-Item app.asar app.asar.bak` → 重启则完全正常（证明解包与补丁本身没问题）。
+
+## 根因（对照日志时间线）
+
+1. `%TEMP%\dsh-purge-asar-swap-<pid>.ps1`（PowerShell 分支）强杀 Electron main + host 后，官方桌面端在 ~7 秒内崩溃恢复/被手拉重新启动（22:53:21 杀 → 22:53:28 `[boot] surface=desktop`），新实例立刻握住 `app.asar`。
+2. 旧脚本只在第 20 / 50 次改名失败时才补杀一次（`if ($i -eq 20 -or $i -eq 50) { Stop-HarnessInstall }`），其余时间 `Move-Item` 一直 EBUSY，32 秒后放弃；脚本 `stdio: ignore` 且不写日志，失败完全静默。
+3. `applied` 戳与换包结果脱钩：`reapply.hostCleanEnoughToKeep()` 只看解开目录的 marker 与 `patchStatus`，不判 `desktopAsarStillSealed()`，启动 settle（`autoApplyOnStart !== true` 分支）在 asar 还在时照样 `markPatchesApplied()`；`reapplyInstalled()` 与应用接口也都在换包发生前就写戳 → 面板永远「已应用」。
+
+## 处理
+
+| 文件 | 改动 |
+|---|---|
+| `lib/desktop.js` | `ASAR_SWAP_PS1`：循环 60 次，每次 `Move-Item` 之前先 `Stop-HarnessInstall`；新增 `-ResultPath` / `-LogPath` 参数，写 `asar-swap.log`（begin / 失败错误 / renamed / relaunch pid）与 `asar-swap-result.json`（`ok`/`attempts`/`lastError`/`note`/`at`/`scriptPid`）；`ASAR_RENAME_WHEN_IDLE_PS1` 同样加日志与结果；新增 `asarSwapStateDir()` / `asarSwapResultPath()` / `asarSwapLogPath()` / `appendSwapLog()` / `asarSwapScriptText()` / `asarIdleRenameScriptText()`，两处 spawn 传入结果与日志路径，spawn 失败也写日志 |
+| `lib/reapply.js` | `hostCleanEnoughToKeep()` 先判 `core.desktopAsarStillSealed()`，密封中返回 `false`；`reapplyInstalled()` 把 `markPatchesApplied` 移到换包之后，`swapPending` 时不写戳，返回值加 `swapPending` |
+| `lib/index.js` | `POST /dsh-purge/apply`：先算 `shouldRestart` 与 `swapPending`（密封换包），`swapPending` 时不写 applied 戳；`formatStatus()` 在 `asar_still_sealed` 且最近换包失败时输出「换包 / swap: 失败：…（尝试 N 次）+ 手动收尾步骤」；`GET /dsh-purge/status` JSON 加 `asar_swap` |
+| `lib/core.js` | `gatherState()` 返回 `asar_swap: readAsarSwapResult(dshHome)`；新增 `readAsarSwapResult(dshHome)` 读 `$DSH_HOME/dsh-purge/asar-swap-result.json` |
+| `test/asar-swap-compat.test.js` | 新增 3 条：脚本重试前必杀 + 结果记录、空闲改名脚本记录、结果/日志路径与回读 |
+
+## 验证
+
+| 项 | 结果 |
+|---|---|
+| `node --test test/` | 19 条全过（原 16 + 新 3） |
+| PS1 语法 | 用 `System.Management.Automation.Language.Parser` 解析生成的两份脚本：0 错误 |
+| 假目录实跑 | `D:\tmp\issue17\sim\resources\app.asar` 存在 → 脚本 1 次改名成功（`app.asar.bak` 出现）、`result.json` `ok:true, attempts:1`、`swap.log` 记录 begin/renamed/relaunch failed（假 exe） |
+| 未做 | 未在真实 0.3.0-rc.4 安装上复现「杀完 7 秒内重启并锁 asar」的竞态；本轮靠单测 + PS 解析 + 假目录实跑覆盖脚本机制，竞态时序按 issue 日志时间线推理 |
+
+---
+
 # 适配记录：1.1.84（Issue #15：DSH NEXT 2.0.24-next + 面板字体/卡顿）
 
 > 对应 GitHub Issue #15（qeqeq1，2026-12-16）。1.1.83 的 0.3.0-rc.4 记录保留在下方。

@@ -5,7 +5,7 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.84</strong> (targets <code>dsh 0.3.0-rc.4</code>)
+  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.85</strong> (targets <code>dsh 0.3.0-rc.4</code>)
 </p>
 
 <p align="center">
@@ -64,7 +64,7 @@ Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`**
 Paste the tarball URL into **Plugins → Add plugin**, or run it via CLI (swap `web` for `desktop` on the Desktop app, and fully quit the Desktop app first):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.84/dsh-purge-1.1.84.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz"
 ```
 
 ### 3. Remote install script (with SHA256 check)
@@ -91,10 +91,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. Offline install
 
-Download `dsh-purge-1.1.84.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
+Download `dsh-purge-1.1.85.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.84.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.85.tgz
 ```
 
 Or extract the zip to an ASCII-only path and run `install.ps1 -Profile desktop`. If `dsh` isn't in `PATH`, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
@@ -164,6 +164,7 @@ Detailed anchor-by-anchor notes live in [ADAPTATION-NOTES.md](ADAPTATION-NOTES.m
 
 | Plugin | dsh | Summary |
 |---|---|---|
+| **1.1.85** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next** (`>=0.2.0-rc.1 <0.4.0`) | Fixes issue #17: the auto-swap script (`ASAR_SWAP_PS1`) and the idle-rename script now kill leftover processes in this install folder before *every* retry (the official crash recovery or a manual relaunch can restart and re-lock `app.asar` within seconds), retry up to 60 times, and write `$DSH_HOME/dsh-purge/asar-swap.log` plus `asar-swap-result.json`; while `resources/app.asar` is still present the plugin no longer stamps `applied` as success (startup settle, apply route and `reapplyInstalled`), and the status panel shows the swap failure reason with manual cleanup steps |
 | **1.1.84** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next** (`>=0.2.0-rc.1 <0.4.0`) | Fixes issue #15: recognises the `DSH NEXT.exe` desktop host (surface / exe names / candidate paths / `app.asar` seen as a directory under Electron / restart script derives the WMI image name from the current exe); panel fonts follow the host font stack, fixes six invalid `font: … inherit` shorthands; drops nested `backdrop-filter` blurs and raises opacity so opening/scanning the panel no longer lags |
 | **1.1.83** | **0.3.0-rc.4** (`>=0.2.0-rc.1 <0.4.0`) | Adapted to 0.3.0-rc.4 (desktop `develop` channel / npm `latest`): all 82 patch anchors compared against the alpha.1→rc.4 baseline show **0 regressions**; full apply measured `applied 71 / na 6 / skipped 4 / missing_file 1`, `0 pattern_not_found`, idempotent and syntax-clean; model side: `native-tool-compat` now covers the latest DeepSeek family (`deepseek-flash` / `deepseek-v4-pro` / `deepseek-v4.1-flash`, including custom OpenAI-compatible relays and `vendor/model` ids), while the native `deepseek-official` Messages route is untouched |
 | **1.1.82** | **0.3.0-alpha.1** (`>=0.2.0-rc.1 <0.4.0`) | Adapted to 0.3.0-alpha.1: recalibrated `#14` escalation grant (new `SandboxEscalationError`, `environment`→`host`); the new installer packs everything into `app.asar` with no unpacked `resources\app`, and the extract → patch → move-archive flow was verified end to end; the three hooks packages are gone, so `#30 #31 #64 #65` turn into optional `na` |

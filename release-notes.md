@@ -1,3 +1,29 @@
+# 1.1.88
+
+## 中文
+
+- **适配 DeepSeek Harness `0.4.0-rc.1`**（实际版本 Electron `44.11.5` / Node `24.22.3` / pnpm `11.28.5`）。`dshTarget = 0.4.0-rc.1`，`engines.dsh = >=0.3.0-rc.4 <0.5.0-0`，保留 `0.3.0-rc.4` 兼容，不靠版本豁免。`0.2.x` 旧宿主不在本版支持范围。
+- **重试事件迁移**：`native-tool-compat` 与 `continue-retry` 优先监听 `agent/request-finish`，仅 `reason.kind === "error"` 时重试，保留旧 `agent/request-error` 兼容。成功的尝试不会重试；自动续跑兼容 `0.4` 的布尔 `inbox.hasPending`。
+- **补丁锚点校准**：工具结果修剪器 `pruneContent(blocks, limits)`、系统提示词身份 getter 两个新锚点；身份替换后 `host-clean.js` 正确判定宿主就绪，避免完整应用后因 `complete=false` 卡在未完成状态。红队预设移除 `0.4.0-rc.1` 已删除的 `workflow-ptc` / `tool-workflow` / `tool-ralph`，旧用户预设原地迁移，保留自定义人设和其余内容。
+- **Windows 自动换包/重启**：由 Electron 宿主启动的 Windows PowerShell 5.1 在部分机器上会静默以 0 退出；改用系统 `cmd.exe` 作分离启动器承载 PowerShell 绝对路径，并写入启动/退出、脚本 `begin`/`renamed` 和结果日志。`0.4.0-rc.1` 没有旧 `desktopRuntime` 握手时，宿主不再在助手启动前自行退出。
+- **修复 `1.1.87` 候选构建的重启未确认问题**：换包成功但重新拉起的进程可能早退，原来仍记成一次成功的 `relaunched pid`。现在助手清理继承的宿主/启动器环境，等旧安装进程完全退出后，以明确的工作目录重新拉起并重定向 stdout/stderr；确认新主进程与子进程存活才写 `relaunched:true`，否则清理并重试（最多 5 次）。`$DSH_HOME/dsh-purge/asar-swap-result.json` 新增 `relaunched`、`relaunchPid`、`relaunchAttempts`；重试耗尽记为 `renamed-relaunch-failed` 而不是伪装成完整成功，诊断另存 `asar-relaunch.stdout.log` / `asar-relaunch.stderr.log`。空闲退出后的改名重拉路径同样加固。
+- **清单**：移除 `0.4` 已不存在的 `dsh-client-runtime` 注入项；CLI shebang 规范为 LF，发布包不包含工作区的 `.bak` 草稿。
+- **验证**：30 条自动化测试全部通过（含换包日志、启动器、身份锚点、`request-finish`、红队预设迁移与旧版回退）。在真实的原 Windows `D:\dsh` 桌面实例上，从纯官方 `0.4.0-rc.1` 密封包开始：应用返回 `complete:true / applied:62 / already:9 / failed:0`；自动重启返回的记录为 `ok:true / note:"renamed" / attempts:1 / relaunched:true / relaunchPid:20144 / relaunchAttempts:1`。新宿主从 `D:\dsh\resources\app` 启动，旧主进程及全部子进程已退出；重新认证后状态为 `ready:true / version:1.1.88 / surface:desktop / sealed:false / pending:0`，红队桥 `ok:true`（23 个技能、6 个角色），预设注册正常，原提示词文件保留。隔离 `rc.1` Web 实例的 HTTP apply/revert 与真实 Edge 面板闭环在 1.1.86 候选上跑通，随后锚点、预设与构建演进见 [适配记录](ADAPTATION-NOTES.md)。
+
+## English
+
+- **Adapted for DeepSeek Harness `0.4.0-rc.1`** (Electron `44.11.5`, Node `24.22.3`, pnpm `11.28.5`). `dshTarget = 0.4.0-rc.1`, `engines.dsh = >=0.3.0-rc.4 <0.5.0-0`, retaining `0.3.0-rc.4` without a version exemption. Older `0.2.x` hosts are outside this release's support range.
+- **Retry event migration**: `native-tool-compat` and `continue-retry` prefer `agent/request-finish` and retry only `reason.kind === "error"`, retaining the legacy `agent/request-error` path. Successful attempts are never retried, and auto-continue handles the boolean `inbox.hasPending` in 0.4.
+- **Recalibrated anchors**: `pruneContent(blocks, limits)` for tool results and the system-prompt identity getter; `host-clean.js` recognizes the stripped identity so Apply completes. The redteam preset drops deleted `workflow-ptc` / `tool-workflow` / `tool-ralph` entries and migrates existing user presets in place while preserving customizations.
+- **Windows ASAR swap/restart**: Electron-launched Windows PowerShell 5.1 could exit silently; use system `cmd.exe` as a detached launcher for the in-box PowerShell absolute path, with spawn/exit and script `begin`/`renamed` logs. Without the removed `desktopRuntime` handshake in rc.1, the host no longer exits before the helper starts.
+- **Hardened relaunch after the `1.1.87` test candidate**: a renamed archive no longer counts as a confirmed relaunch when the new process exits early. The helper clears inherited host/launcher environment values, waits for this installation's old processes to be quiescent, starts the app with an explicit working directory and redirected stdout/stderr, and reports success only after the new main process and children stay alive. It retries up to five times; exhaustion records `renamed-relaunch-failed`. `asar-swap-result.json` gains `relaunched`, `relaunchPid`, `relaunchAttempts`; diagnostics go to `asar-relaunch.stdout.log` / `asar-relaunch.stderr.log`. Idle-rename uses the same relaunch helper.
+- **Manifest/build**: removed the stale `dsh-client-runtime` injection, normalized the CLI shebang to LF, and excluded workspace `.bak` drafts from the package.
+- **Verification**: all 30 automated tests pass. On the real original Windows desktop `D:\dsh`, starting from the pristine official sealed `0.4.0-rc.1`: Apply returned `complete:true / applied:62 / already:9 / failed:0`; automatic restart recorded `ok:true / note:"renamed" / attempts:1 / relaunched:true / relaunchPid:20144 / relaunchAttempts:1`. The new host ran from `D:\dsh\resources\app`, with the prior main process and all children gone. Re-authenticated status was `ready:true / version:1.1.88 / surface:desktop / sealed:false / pending:0`; the redteam bridge returned `ok:true` (23 skills, 6 roles) and the user preset registered cleanly with the original prompt file preserved. Isolated rc.1 Web apply/revert and a real Edge panel were exercised on the 1.1.86 candidate; later anchor, preset, and packaging changes are documented in [adaptation notes](ADAPTATION-NOTES.md).
+
+# 1.1.87
+
+Local test candidate superseded by 1.1.88. It migrated retries and patches to `0.4.0-rc.1`, but its relaunch path could report a short-lived helper child as successfully relaunched. Do not publish or install this candidate; use 1.1.88.
+
 # 1.1.85
 
 ## 中文

@@ -22,6 +22,14 @@ test("asar swap script logs attempts, re-kills before every retry and records it
   assert.match(ps, /Save-SwapResult \$false/);
   // 不再只在第 20 / 50 次补杀
   assert.equal(ps.includes("$i -eq 20 -or $i -eq 50"), false);
+  assert.match(ps, /function Invoke-HarnessRelaunch/);
+  assert.match(ps, /Clear-HarnessInheritedEnv/);
+  assert.match(ps, /RedirectStandardOutput \$outFile -RedirectStandardError \$errFile/);
+  assert.match(ps, /-WorkingDirectory \$launchDir/);
+  assert.match(ps, /if \(\$healthy\)/);
+  assert.match(ps, /Save-SwapResult \$true \$tries '' 'renamed' \$true \$script:relaunchedPid \$script:relaunchAttempts/);
+  assert.match(ps, /Save-SwapResult \$true \$tries '' 'renamed-relaunch-failed' \$false 0 \$script:relaunchAttempts/);
+  assert.doesNotMatch(ps, /Start-Process -FilePath \$ExePath -PassThru; Write-SwapLog/);
 });
 
 test("idle rename script also logs and records its result (#17)", () => {
@@ -30,6 +38,9 @@ test("idle rename script also logs and records its result (#17)", () => {
   assert.match(ps, /function Write-SwapLog/);
   assert.match(ps, /Save-SwapResult \$true/);
   assert.match(ps, /Save-SwapResult \$false/);
+  assert.match(ps, /function Invoke-HarnessRelaunch/);
+  assert.match(ps, /if \(Invoke-HarnessRelaunch\)/);
+  assert.match(ps, /relaunched = \$relaunched; relaunchPid = \$relaunchPid; relaunchAttempts = \$relaunchAttempts/);
 });
 
 test("swap result/log live under $DSH_HOME/dsh-purge and read back through gather helpers (#17)", (t) => {
@@ -57,4 +68,32 @@ test("swap result/log live under $DSH_HOME/dsh-purge and read back through gathe
 
   desktop.appendSwapLog("unit test line");
   assert.match(fs.readFileSync(desktop.asarSwapLogPath(), "utf8"), /unit test line/);
+});
+
+test("Windows launcher resolves the in-box PowerShell executable without inherited PATH", { skip: process.platform !== "win32" }, () => {
+  const ps = desktop.windowsPowerShellExe({ SystemRoot: "C:\\Windows", PATH: "" });
+  assert.equal(ps, "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe");
+  assert.equal(fs.existsSync(ps), true);
+  assert.doesNotMatch(desktop.restartOfficialHarness.toString(), /relying on PowerShell to kill Electron first/);
+  const launch = desktop.windowsPowerShellLaunch(["-File", "D:\\path with spaces\\swap.ps1"], { SystemRoot: "C:\\Windows" });
+  assert.equal(launch.engine, "detached-cmd-powershell");
+  assert.equal(launch.file, "C:\\Windows\\System32\\cmd.exe");
+  assert.deepEqual(launch.args.slice(0, 3), ["/d", "/s", "/c"]);
+  assert.match(launch.args[3], /^""C:\\Windows\\System32\\WindowsPowerShell\\v1\.0\\powershell\.exe" "-File" "D:\\path with spaces\\swap\.ps1""$/);
+  assert.equal(launch.options.detached, true);
+  assert.equal(launch.options.windowsVerbatimArguments, true);
+});
+
+test("detached swap owns shutdown: the host must not speculatively process.exit without a restart runtime", () => {
+  const source = fs.readFileSync(new URL("../lib/desktop.js", import.meta.url), "utf8");
+  const start = source.indexOf("export function scheduleAsarSwapRestart(");
+  const end = source.indexOf("export function windowsPowerShellExe", start);
+  assert.ok(start >= 0 && end > start);
+  const body = source.slice(start, end);
+  assert.match(body, /const launched = windowsPowerShellLaunch\(/);
+  assert.match(body, /child\.on\("spawn"/);
+  assert.match(body, /child\.on\("exit"/);
+  assert.match(body, /child\.on\("error"/);
+  const noRuntime = body.slice(body.indexOf("if (!runtime) {"), body.indexOf("logInternal(\"asar swap: handing off restart"));
+  assert.doesNotMatch(noRuntime, /process\.exit/);
 });

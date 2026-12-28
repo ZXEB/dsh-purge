@@ -5,12 +5,12 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.85</strong> (targets <code>dsh 0.3.0-rc.4</code>)
+  Prompt jailbreak / host patcher and red-team drill plugin for DeepSeek Harness · <strong>v1.1.88</strong> (targets <code>dsh 0.4.0-rc.1</code>)
 </p>
 
 <p align="center">
   <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
-  <img src="https://img.shields.io/badge/dsh-0.3.0--rc.4-blue?style=flat" alt="dsh 0.3.0-rc.4">
+  <img src="https://img.shields.io/badge/dsh-0.4.0--rc.1-blue?style=flat" alt="dsh 0.4.0-rc.1">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff&style=flat" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT">
   <a href="https://zxeb.github.io/dsh-purge/"><img src="https://img.shields.io/badge/DSH%20Market-index.json-0f766e?style=flat" alt="DSH Market"></a>
@@ -26,7 +26,7 @@
 
 `dsh-purge` is a host-level **jailbreak / prompt-purge and red-team drill** plugin for your local official DeepSeek Harness installation.
 
-The original repository (`YuJunZhiXue/dsh-purge` by 小杨) and its npm package were taken down. This repo continues maintaining it for **dsh 0.3.0-rc.4** (compatible across `0.2.0`–`0.3.0-rc.4`), with recalibrated patch anchors, streaming `native-tool-compat`, latest-model route coverage, custom DSH plugin market index support, and offline installers.
+The original repository (`YuJunZhiXue/dsh-purge` by 小杨) and its npm package were taken down. This local branch starts from `v1.1.85` and adapts its patch anchors and runtime hooks to **dsh 0.4.0-rc.1**, retaining `0.3.0-rc.4` compatibility.
 
 What it does:
 
@@ -40,7 +40,7 @@ Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`**
 
 ## Requirements
 
-- **dsh**: `0.2.3-alpha.4` (`engines.dsh: >=0.2.0-rc.1 <0.3.0`; tested across `0.2.0` / `0.2.1` / `0.2.2-rc.1~rc.5` / `0.2.3-alpha.1~alpha.4`)
+- **dsh**: targets `0.4.0-rc.1` (tested on the real `0.4.0-rc.1` desktop); `engines.dsh: >=0.3.0-rc.4 <0.5.0-0`, with the `0.3.0-rc.4` legacy retry event and boolean `hasPending` fallback covered by unit tests.
 - **Node.js**: ≥ 18 (≥ 22 on Windows to avoid console window flashes)
 - **Dependencies**: zero third-party npm runtime dependencies; uses the pnpm bundled with `dsh`
 
@@ -64,7 +64,11 @@ Works on both the official **Desktop app** (`desktop` profile) and **`dsh web`**
 Paste the tarball URL into **Plugins → Add plugin**, or run it via CLI (swap `web` for `desktop` on the Desktop app, and fully quit the Desktop app first):
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz"
+https://github.com/ZXEB/dsh-purge/releases/download/v1.1.88/dsh-purge-1.1.88.tgz
+```
+
+```sh
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.88/dsh-purge-1.1.88.tgz"
 ```
 
 ### 3. Remote install script (with SHA256 check)
@@ -91,10 +95,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. Offline install
 
-Download `dsh-purge-1.1.85.tgz` (or `.zip`) from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
+Download `dsh-purge-1.1.88.tgz` or `dsh-purge-1.1.88.zip` from [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) and install from disk:
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.85.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.88.tgz
 ```
 
 Or extract the zip to an ASCII-only path and run `install.ps1 -Profile desktop`. If `dsh` isn't in `PATH`, use `<install dir>\resources\runtime\cli\bin\dsh.cmd`.
@@ -164,6 +168,7 @@ Detailed anchor-by-anchor notes live in [ADAPTATION-NOTES.md](ADAPTATION-NOTES.m
 
 | Plugin | dsh | Summary |
 |---|---|---|
+| **1.1.88** | **0.4.0-rc.1** (`>=0.3.0-rc.4 <0.5.0-0`) | Migrates `agent/request-finish`, recalibrates `pruneContent` and the identity getter, removes deleted workflow/Ralph tools from the redteam preset with in-place migration, and fixes Windows ASAR-swap and relaunch confirmation: clean environment, quiescent old install, health-checked new process, `relaunched`/`relaunchPid`/`relaunchAttempts` result fields; all 30 tests pass and the real rc.1 desktop completed apply → rename → automatic restart → authenticated checks |
 | **1.1.85** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next** (`>=0.2.0-rc.1 <0.4.0`) | Fixes issue #17: the auto-swap script (`ASAR_SWAP_PS1`) and the idle-rename script now kill leftover processes in this install folder before *every* retry (the official crash recovery or a manual relaunch can restart and re-lock `app.asar` within seconds), retry up to 60 times, and write `$DSH_HOME/dsh-purge/asar-swap.log` plus `asar-swap-result.json`; while `resources/app.asar` is still present the plugin no longer stamps `applied` as success (startup settle, apply route and `reapplyInstalled`), and the status panel shows the swap failure reason with manual cleanup steps |
 | **1.1.84** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next** (`>=0.2.0-rc.1 <0.4.0`) | Fixes issue #15: recognises the `DSH NEXT.exe` desktop host (surface / exe names / candidate paths / `app.asar` seen as a directory under Electron / restart script derives the WMI image name from the current exe); panel fonts follow the host font stack, fixes six invalid `font: … inherit` shorthands; drops nested `backdrop-filter` blurs and raises opacity so opening/scanning the panel no longer lags |
 | **1.1.83** | **0.3.0-rc.4** (`>=0.2.0-rc.1 <0.4.0`) | Adapted to 0.3.0-rc.4 (desktop `develop` channel / npm `latest`): all 82 patch anchors compared against the alpha.1→rc.4 baseline show **0 regressions**; full apply measured `applied 71 / na 6 / skipped 4 / missing_file 1`, `0 pattern_not_found`, idempotent and syntax-clean; model side: `native-tool-compat` now covers the latest DeepSeek family (`deepseek-flash` / `deepseek-v4-pro` / `deepseek-v4.1-flash`, including custom OpenAI-compatible relays and `vendor/model` ids), while the native `deepseek-official` Messages route is untouched |

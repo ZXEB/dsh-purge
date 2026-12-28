@@ -6,6 +6,7 @@ import {
   createNativeToolGuard,
   installNativeToolGuard,
   isToolLeak,
+  retryFailureOf,
   sanitizeReplay,
 } from "../lib/native-tool-compat.js";
 
@@ -45,7 +46,8 @@ function makeNativeToolChunks() {
 }
 
 /**
- * Simulates the real DSH agent-loop: `llm/stream` waterfall + `agent/request-error` retry loop.
+ * Simulates the real DSH 0.4 agent loop: `llm/stream` + `agent/request-finish`.
+ * request-finish fires for every attempt; only an error reason may be retried.
  */
 function createSimulatedHost(attemptScripts) {
   const listeners = new Map();
@@ -93,8 +95,8 @@ function createSimulatedHost(attemptScripts) {
       attempts.push(chunks);
       const finish = chunks.findLast((c) => c.type === "finish");
       if (finish?.reason?.kind === "error") {
-        const errorListeners = listeners.get("agent/request-error") || [];
-        const payload = { failure: finish.reason.failure, signal };
+        const errorListeners = listeners.get("agent/request-finish") || [];
+        const payload = { reason: finish.reason, signal, turn: 1, step: 1, agent: { id: "agent-test" } };
         const action = await errorListeners.reduceRight(
           (next, fn) => () => Promise.resolve(fn(payload, next)),
           () => Promise.resolve(undefined),
@@ -215,25 +217,60 @@ test("double DSML leak stops cleanly with terminal DSH_TOOL_FORMAT", async () =>
   }
 });
 
-test("installNativeToolGuard is idempotent and disposes both stream and request-error hooks", () => {
+test("installNativeToolGuard is idempotent and disposes stream plus new and legacy result hooks", () => {
   const registered = [];
   let disposed = 0;
+  let active = 0;
   const ctx = {
     on(event) {
       registered.push(event);
+      active += 1;
       return () => {
         disposed += 1;
+        active -= 1;
       };
     },
   };
   const d1 = installNativeToolGuard(ctx);
   const d2 = installNativeToolGuard(ctx);
-  assert.deepEqual(registered, ["agent/request-error", "llm/stream"]);
+  assert.deepEqual(registered, ["agent/request-finish", "agent/request-error", "llm/stream"]);
   d2();
   assert.equal(disposed, 0);
   d1();
-  assert.equal(disposed, 2);
+  assert.equal(disposed, 3);
+  assert.equal(active, 0);
   assert.equal(ctx.__dshPurgeNativeToolGuard, undefined);
+});
+
+test("request-finish retries only the guard's own error reason, never a successful attempt", async () => {
+  const listeners = new Map();
+  const ctx = {
+    on(event, fn) {
+      const list = listeners.get(event) || [];
+      list.push(fn);
+      listeners.set(event, list);
+      return () => {};
+    },
+  };
+  const dispose = installNativeToolGuard(ctx);
+  try {
+    const handler = listeners.get("agent/request-finish")[0];
+    const live = new AbortController().signal;
+    assert.equal(await handler({ reason: { kind: "stop" }, signal: live }, () => undefined), undefined);
+    assert.equal(await handler({ reason: { kind: "tool-calls" }, signal: live }, () => undefined), undefined);
+    assert.equal(await handler({ reason: { kind: "error", failure: { code: "RATE_LIMIT" } }, signal: live }, () => 42), 42);
+    assert.deepEqual(await handler({ reason: { kind: "error", failure: { code: TOOL_FORMAT_RETRY_CODE } }, signal: live }, () => undefined), { kind: "retry" });
+    const aborted = new AbortController();
+    aborted.abort();
+    assert.equal(await handler({ reason: { kind: "error", failure: { code: TOOL_FORMAT_RETRY_CODE } }, signal: aborted.signal }, () => 7), 7);
+    // Old payload shape remains supported by the legacy request-error listener.
+    const old = listeners.get("agent/request-error")[0];
+    assert.deepEqual(await old({ failure: { code: TOOL_FORMAT_RETRY_CODE }, signal: live }, () => undefined), { kind: "retry" });
+    assert.equal(retryFailureOf({ reason: { kind: "aborted", failure: { code: "X" } }, signal: live }), null);
+    assert.equal(retryFailureOf(null), null);
+  } finally {
+    dispose();
+  }
 });
 
 test("createHostRetryState isolates by signal and validates message length", () => {

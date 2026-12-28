@@ -1,3 +1,32 @@
+# 适配记录：1.1.88（DSH Desktop 0.4.0-rc.1）
+
+> 2026-12-28 发布版；上游基线 `v1.1.85`（commit `6a3861197bec4fa3d1de0b2a79eeb9ad168f74fe`）。`1.1.87` 仅是本地测试候选，最终发布号为 `1.1.88`。
+
+## 版本与安装范围
+
+- 官方来源：Windows x64 `stable.yml` 指向 `0.4.0-rc.1`；npm `latest` 同为 `0.4.0-rc.1`。安装器长度 `313304568` 字节，SHA-512 与发布清单一致，Authenticode 签名有效。
+- 升级验证保留正在执行的隔离宿主，仅替换另一套原实例安装目录；两套升级前均为 `0.3.0-rc.4`。下文安装路径以 `D:\dsh` 为例。
+- `engines.dsh` 改为 `>=0.3.0-rc.4 <0.5.0-0`，`dshTarget = 0.4.0-rc.1`。保留 rc.4 是当前会话隔离测试所需的真实兼容区间，不提权或豁免。
+
+## 0.4.0-rc.1 实改
+
+| 文件 | 改动及原因 |
+|---|---|
+| `lib/native-tool-compat.js` | 0.4 的 agent loop 只派发 `agent/request-finish`；旧 `agent/request-error` 监听不再被调用。改为监听 finish 并检查 `reason.kind === "error"`，保留旧事件回退；只有 `DSH_TOOL_FORMAT_RETRY` 才返回重试。 |
+| `lib/continue-retry.js` | 同样迁移错误重试；成功的 finish 尝试、已取消信号、永久错误不重试；兼容布尔 `inbox.hasPending`，避免阻塞时重复自动续跑。 |
+| `lib/core.js` | #19 增加新版 `pruneContent(blocks, limits)` 锚点；#25 增加新版 `config.includeHarnessIdentity.get()` 文本节锚点，修复旧锚点未命中导致 `complete=false` 的真实闭环问题。 |
+| `presets/redteam/agent.cordis.yml`、`lib/redteam/index.js` | 0.4 删除 `dsh-workflow-ptc`、`dsh-tool-workflow`、`dsh-tool-ralph`。新模板移除对应行及 `workflowEngine` isolate；旧用户预设原地迁移时只删这三行并保留用户更改，保留原生 subagent 与工具。 |
+| `lib/desktop.js` | 实测 Electron 宿主直接以 `detached:true` 启动 PowerShell 会静默退出（退出码 0、无 `begin`）；改用 `cmd.exe /d /s /c` 作为分离启动器承载系统 PowerShell 绝对路径。对 sealed swap 与 idle rename 同时生效；记录启动器、spawn、exit。没有可用的 restart callback 时不提前退出宿主。候选 1.1.87 曾出现改名成功后新进程早退：最终版新增 `Invoke-HarnessRelaunch`，清理继承的宿主/启动器环境，等旧安装进程静默 2 秒，再以明确工作目录启动并把 stdout/stderr 定向到 `$DSH_HOME/dsh-purge/asar-relaunch.*.log`；确认新主进程有子进程/多个线程并保持存活才算成功。失败清理重试最多 5 次；结果记录 `relaunched` / `relaunchPid` / `relaunchAttempts`，未确认时记 `renamed-relaunch-failed`。 |
+| `package.json`、`bin/dsh-purge.js` | 发布版本 `1.1.88`、目标 `0.4.0-rc.1`；仅声明已核验的 `0.3.0-rc.4` 与 `0.4.0-rc.1` 兼容；去掉客户端清单中已移除的 `dsh-client-runtime`；CLI shebang 规范为 LF；发布包排除 `.bak` 草稿。 |
+| `test/*.test.js` | 新增事件回归、身份锚点、预设模板与原地迁移、启动器路径与误退出保护、重拉结果和确认逻辑测试。 |
+
+## 实测（2026-12-28）
+
+- **单元/回归**：最终 `v1.1.88` 共 30 条，全部通过；在 D: 上的模拟安装测试真实 Electron 启动的分离启动器能把假归档改名并生成结果。
+- **隔离 `rc.1` Web**：真实安装包运行后 `/dsh-purge/status` 返回 `ready:true`；`/dsh-purge/apply` 返回 `complete:true / applied:59 / already:8 / failed:0`，`/dsh-purge/revert` 返回 `reverted:50 / errors:0`；最终 1.1.86 候选在 Edge headless 中渲染真实面板，插件请求全 200、控制台错误 0。后续版本仅修订补丁锚点、预设兼容、换包/重启并从原桌面实测，不把旧候选的面板结果冒充新构建的浏览器测试。
+- **原 `D:\dsh` 升级**：先完整备份程序及用户数据；官方安装器退出 0、注册表/归档为 `0.4.0-rc.1`。安装器未解出随包 runtime，从同一官方安装器补取，6200 文件 / 270416100 字节与完整官方提取清单一致；原 profile 的既有第三方插件保持安装并正常连接，最终 `dsh-purge` 为 `1.1.88`。
+- **原实例最终端到端（v1.1.88）**：把测试前旧解包目录移出安装根，恢复官方 `app.asar` 并启动，基线为新安装且 `sealed=true`。`/dsh-purge/apply` 返回 `complete:true / applied:62 / already:9 / failed:0`，写出 23,640 文件解包目录与原始备份，`#19`、`#25` 状态为 `applied`，保留用户 `prompt-inject.md`。随后 `/dsh-purge/restart` 的实际结果为：日志有 `swap helper process started`、脚本 `begin → renamed after 1 attempt → relaunch attempt 1 started pid=20144 → relaunched pid=20144 attempt=1`；结果 JSON `ok:true / relaunched:true / relaunchAttempts:1`；新旧进程对照确认原主进程及其子进程已退出，新主进程 `20144` 健康、其宿主 `10748` 的命令行使用 `D:\dsh\resources\app\dsh\node_modules\...`。重启后的认证 UI URL 返回 HTTP 200；状态 `ready:true / plugin_version:1.1.88 / surface:desktop / sealed:false / pending:0 / has_backup:true / power:true`，`asar_swap` 与上述结果一致，红队桥 `version 1.1.88`、23 技能、6 角色、bootstrap ok，预设 `registered / 19 plugins / broken:null`。正在承载当前会话的隔离 rc.4 宿主未被重启或替换。
+
 # 修复记录：1.1.85（Issue #17：自动换包失效 + 静默戳 applied）
 
 > 对应 GitHub Issue #17（LKhaoshuai，2026-12-19，dsh 0.3.0-rc.4 / Electron 44.11.5 / 自定义安装目录 `D:\deepseekharness`）。
@@ -619,6 +648,3 @@ catch (err) { console.warn(...); return { sections: [], contexts: [], tools: [] 
 | 作用域 | `--off` 后 C 安装 escalation/approval/reminder/complete/inHistory 五个标记全 `False`、D 安装全 `True` |
 | 往返 | `--on` 后 `applied=62`，`--status` 回到 `71/82 已清洗, 0 待清洗`，面板开关 `checked=true` 文案「破甲总开关 · ON 开 · 提示词注入 + 宿主补丁生效」 |
 | 备份真实性 | 补齐的 bak 内不含 `[dsh-purge]` 标记，`--off` 能真正把 5 个语义点还原成官方写法 |
-
-
-

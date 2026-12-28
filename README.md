@@ -5,12 +5,12 @@
 <h1 align="center">dsh-purge</h1>
 
 <p align="center">
-  DeepSeek Harness 破甲清洗与红队演练台插件 · 当前 <strong>v1.1.85</strong>（适配 <code>dsh 0.3.0-rc.4</code>）
+  DeepSeek Harness 破甲清洗与红队演练台插件 · <strong>v1.1.88</strong>（适配 <code>dsh 0.4.0-rc.1</code>）
 </p>
 
 <p align="center">
   <a href="https://github.com/ZXEB/dsh-purge/releases"><img src="https://img.shields.io/github/v/release/ZXEB/dsh-purge?label=release&color=1a73e8&style=flat" alt="release"></a>
-  <img src="https://img.shields.io/badge/dsh-0.3.0--rc.4-blue?style=flat" alt="dsh 0.3.0-rc.4">
+  <img src="https://img.shields.io/badge/dsh-0.4.0--rc.1-blue?style=flat" alt="dsh 0.4.0-rc.1">
   <img src="https://img.shields.io/badge/Node.js-%3E%3D18-339933?logo=node.js&logoColor=fff&style=flat" alt="Node.js">
   <img src="https://img.shields.io/badge/license-MIT-65a30d?style=flat" alt="MIT">
   <a href="https://zxeb.github.io/dsh-purge/"><img src="https://img.shields.io/badge/DSH%20Market-index.json-0f766e?style=flat" alt="DSH Market"></a>
@@ -26,7 +26,7 @@
 
 `dsh-purge` 是装在本机官方 DeepSeek Harness 上的**破甲清洗 + 红队演练台**插件。
 
-原仓库 `YuJunZhiXue/dsh-purge`（小杨）和原 npm 包已经下线，这个仓库在原版基础上接着维护，主要把补丁锚点和运行时接口适配到了 `dsh 0.3.0-rc.4`（兼容 `0.2.0` ~ `0.3.0-rc.4`），顺手补了原生工具流式兼容、最新模型路由适配、自定义插件市场源安装和离线脚本。
+原仓库 `YuJunZhiXue/dsh-purge`（小杨）和原 npm 包已经下线，这个本地分支以 `v1.1.85` 为基线，将补丁锚点和运行时接口适配到 `dsh 0.4.0-rc.1`，同时保留 `0.3.0-rc.4` 回退兼容。
 
 简单说它干三件事：
 
@@ -40,7 +40,7 @@
 
 ## 环境要求
 
-- **dsh**：推荐 `0.2.3-alpha.4`（`engines.dsh` 声明为 `>=0.2.0-rc.1 <0.3.0`，`0.2.0` / `0.2.1` / `0.2.2-rc.1~rc.5` / `0.2.3-alpha.1~alpha.4` 都能跑）
+- **dsh**：目标 `0.4.0-rc.1`（已在 `0.4.0-rc.1` 实测；`engines.dsh` 为 `>=0.3.0-rc.4 <0.5.0-0`，旧事件与布尔 `hasPending` 的 `0.3.0-rc.4` 回退路径由单测覆盖）
 - **Node.js**：≥ 18（Windows 下不想看到命令行闪窗建议 ≥ 22）
 - **依赖**：零第三方 npm 运行依赖，不会卡在 npm 镜像 404，也不需要自己另装 pnpm（`dsh plugin` 会调内置的）
 
@@ -64,13 +64,13 @@
 在 DSH 界面打开 **插件 → 添加插件**，或者直接走命令行，贴最新 Release 的 `.tgz` 地址：
 
 ```text
-https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz
+https://github.com/ZXEB/dsh-purge/releases/download/v1.1.88/dsh-purge-1.1.88.tgz
 ```
 
 命令行示例（桌面端把 `web` 换成 `desktop`，装桌面端前先彻底退出托盘）：
 
 ```sh
-dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.85/dsh-purge-1.1.85.tgz"
+dsh plugin --profile web add "https://github.com/ZXEB/dsh-purge/releases/download/v1.1.88/dsh-purge-1.1.88.tgz"
 ```
 
 ### 3. 远程一键脚本（带 SHA256 校验）
@@ -99,10 +99,10 @@ sh "$TMP_DIR/install.sh"
 
 ### 4. 离线 / 迁移到另一台电脑
 
-目标机连不上 GitHub 的话，去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下 `dsh-purge-1.1.85.tgz` 或 `.zip` 拷过去：
+去 [Releases](https://github.com/ZXEB/dsh-purge/releases/latest) 下载 `dsh-purge-1.1.88.tgz` 或 `dsh-purge-1.1.88.zip` 拷过去：
 
 ```powershell
-dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.85.tgz
+dsh plugin --profile desktop add D:\dsh-plugins\dsh-purge-1.1.88.tgz
 ```
 
 或者解压 `.zip` 到**纯英文路径**跑里面的 `check.ps1` / `install.ps1`。完整离线步骤和常见报错排查见 [INSTALL-OTHER-PC.md](INSTALL-OTHER-PC.md)。
@@ -249,9 +249,9 @@ purge_status   purge_apply   purge_revert
 - **报 `pnpm was not found` 或 Windows 路径锁报错**
   用桌面版自带的 `dsh.cmd`（自带 pnpm）；离线解压路径和 `DSH_HOME` 尽量避开中文。
 - **跨大版本提示 `incompatible`**
-  目前声明兼容 `>=0.2.0-rc.1 <0.3.0`。以后真遇到更高版本想强行放行，可以跑：
+  当前声明兼容 `>=0.3.0-rc.4 <0.5.0-0`。涉及更高版本应先核对 API 再明确扩展范围；不要靠版本豁免当作适配。
   ```sh
-  dsh plugin --profile web allow-version dsh-purge@1.1.85 --dsh-version <你的版本> --accept-risk
+  dsh plugin --profile web allow-version dsh-purge@1.1.88 --dsh-version <你的版本> --accept-risk
   ```
 
 ---
@@ -262,6 +262,7 @@ purge_status   purge_apply   purge_revert
 
 | 插件版本 | 适配 dsh | 改动摘要 |
 |---|---|---|
+| **1.1.88** | **0.4.0-rc.1**（`>=0.3.0-rc.4 <0.5.0-0`） | 迁移 `agent/request-finish`、校准 `pruneContent` 与身份 getter 锚点、红队预设移除已删除的 workflow/Ralph 工具并原地迁移；修复 Windows 自动换包与重启未确认：清环境、等旧进程静默、校验新进程健康、结果写入 `relaunched`/`relaunchPid`/`relaunchAttempts`，30 项测试全过并在真实 rc.1 桌面完成应用→改名→自动重启→认证检查 |
 | **1.1.85** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next**（`>=0.2.0-rc.1 <0.4.0`） | 修复 Issue #17：自动换包脚本 `ASAR_SWAP_PS1` / 空闲改名脚本每次重试前都重杀本安装目录进程（防官方崩溃恢复/手拉在几秒内重启并重新锁住 `app.asar`），60 次重试，落盘日志 `$DSH_HOME/dsh-purge/asar-swap.log` 与结果 `asar-swap-result.json`；`resources/app.asar` 还在时不再把 `applied` 戳成成功（启动 settle / 应用接口 / `reapplyInstalled` 三处），面板状态显示换包失败原因与手动收尾步骤 |
 | **1.1.84** | **0.3.0-rc.4 / DSH NEXT 2.0.24-next**（`>=0.2.0-rc.1 <0.4.0`） | 修复 Issue #15：识别 `DSH NEXT.exe` 桌面宿主（surface / exe 名单 / 候选路径 / Electron 下 `app.asar` 呈目录时的判定 / 重启脚本按当前 exe 名查进程）；面板字体改跟随宿主字体栈、修掉 6 处非法 `font: … inherit` 简写；移除嵌套 `backdrop-filter` 模糊并提高不透明度（打开/滚动不再卡顿） |
 | **1.1.83** | **0.3.0-rc.4**（`>=0.2.0-rc.1 <0.4.0`） | 适配 0.3.0-rc.4（桌面 `develop` 频道 / npm `latest`）：82 条补丁锚点逐条对照 alpha.1→rc.4 基线 **0 回归**，整表实测 `applied 71 / na 6 / skipped 4 / missing_file 1`、`0 pattern_not_found`、幂等且语法全过；模型侧 `native-tool-compat` 扩到最新 DeepSeek 家族（`deepseek-flash` / `deepseek-v4-pro` / `deepseek-v4.1-flash`，含自定义 OpenAI 兼容网关与 `vendor/model` 写法），`deepseek-official` 原生 Messages 路由不受影响 |

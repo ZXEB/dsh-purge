@@ -90,7 +90,7 @@ nuclei -l runs/alive-urls.txt -tags cve -tl
    `tool` 写**实际命令原文**（例如 `nuclei -l runs/alive-urls.txt -severity critical,high -rl 50 -jsonl -o runs/nuclei-0918.jsonl`），
    `result` 写回显摘要（例如 `命中 3 条：CVE-2023-xxxx（critical）…`）。
 4. 测完该资产立刻 `redteam_asset_test` 回写：`status`（testing/tested/no_surface/blocked）、`test`（追加式结论）、`surface`（还剩什么可测）。
-5. **只记能得分的面**：与得分无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题**最多记一行排除结论**，不深挖、不重复跑。
+5. **利用深度只打能得分的面，枚举判定走 CVE 全量轮训**：与得分无关的信息泄露、版本暴露、CORS/CSRF、SSL 与响应头类问题不深挖、不重复跑；但命中的 CVE 按 `(asset_id, cve, target)` 逐条落 `redteam_vuln_add`（含 `status=false-positive` 的排除依据），内含凭据、内网地址、隐藏路径、接口文档的线索回流 `redteam_asset_test.surface` 与覆盖台账，别当噪音丢掉。
 
 ## 常见坑
 

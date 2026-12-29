@@ -1,0 +1,22 @@
+{
+  "id": "fscan-intranet",
+  "version": "1.0.0",
+  "capabilities": ["internal.fscan"],
+  "requires": {
+    "tools": ["fscan"],
+    "env_refs": ["VPS_SSH_KEY"],
+    "lanes": ["vps-active", "fixture"]
+  },
+  "adapters": ["vps", "fixture"],
+  "inputs": {
+    "target": "string (CIDR or IP)",
+    "ports": "string (optional)",
+    "mode": "string (default: all)",
+    "proxy": "string (optional socks5 tunnel)"
+  },
+  "outputs": {
+    "parser": "generic@1.0.0",
+    "observations": "raw-summary[]"
+  },
+  "verification": ["VPS-01", "EGRESS-01"]
+}

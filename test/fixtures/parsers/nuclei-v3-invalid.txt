@@ -1,0 +1,2 @@
+[WARN] legacy nuclei v2 plain text output format — not JSONL v3
+[high] [CVE-2025-12345] https://app.synthetic.test/admin/status

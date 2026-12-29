@@ -1,0 +1,21 @@
+{
+  "id": "nuclei-scan",
+  "version": "1.0.0",
+  "capabilities": ["vuln.nuclei-scan", "vuln.probe"],
+  "requires": {
+    "tools": ["nuclei"],
+    "env_refs": ["VPS_SSH_KEY"],
+    "lanes": ["vps-active", "fixture"]
+  },
+  "adapters": ["vps", "fixture"],
+  "inputs": {
+    "target": "string (URL or host)",
+    "severity": "string (critical,high,medium,low,info)",
+    "tags": "string (optional)"
+  },
+  "outputs": {
+    "parser": "nuclei@3.x",
+    "observations": "vuln-finding[]"
+  },
+  "verification": ["PARSE-01", "PARSE-02", "VPS-01"]
+}

@@ -14,6 +14,8 @@
     "./redteam/store": "./lib/redteam/store.js",
     "./redteam/ui": "./lib/redteam/ui.js",
     "./redteam/tools": "./lib/redteam/tools.js",
+    "./redteam/runtime": "./lib/redteam/campaign/host.js",
+    "./redteam/campaign-tools": "./lib/redteam/campaign/tools.js",
     "./package.json": "./package.json"
   },
   "bin": {
@@ -26,6 +28,7 @@
     "bin",
     "docs",
     "presets",
+    "prompts",
     "skills",
     "scripts",
     "client.js",

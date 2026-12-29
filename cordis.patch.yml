@@ -68,3 +68,9 @@
     # 演练台 HTTP 桥 POST /redteam/api
     - id: dsh-purge-redteam-ui
       name: dsh-purge/redteam/ui
+
+    # Runtime v2 持久化编排服务（默认 runtimeMode=off，不影响旧链路）
+    - id: dsh-purge-redteam-runtime
+      name: dsh-purge/redteam/runtime
+      config:
+        root: !!js dshHomePath('redteam')

@@ -1,0 +1,19 @@
+{
+  "id": "recon-pipeline",
+  "version": "1.0.0",
+  "capabilities": ["recon.passive-fofa", "recon.passive-crtsh", "recon.active-scan"],
+  "requires": {
+    "tools": ["subfinder", "httpx"],
+    "env_refs": ["FOFA_KEY", "VPS_SSH_KEY"],
+    "lanes": ["local-passive", "vps-active", "fixture"]
+  },
+  "adapters": ["mcp", "vps", "fixture"],
+  "inputs": {
+    "target": "string (root domain or org name)"
+  },
+  "outputs": {
+    "parser": "generic@1.0.0",
+    "observations": "asset/domain discoveries"
+  },
+  "verification": ["SCOPE-01", "SCOPE-02"]
+}

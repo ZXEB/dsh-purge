@@ -1,0 +1,2 @@
+{"template-id":"CVE-2025-12345","type":"http","host":"https://app.synthetic.test","matched-at":"https://app.synthetic.test/admin/status","info":{"name":"Synthetic Exposed Status","severity":"high","tags":["cve","exposure"],"classification":{"cve-id":["CVE-2025-12345"]}},"matcher-status":true}
+{"template-id":"http-missing-security-headers","type":"http","host":"https://app.synthetic.test","matched-at":"https://app.synthetic.test/","info":{"name":"Missing Security Headers","severity":"info","tags":["misconfig"]},"matcher-status":true}
